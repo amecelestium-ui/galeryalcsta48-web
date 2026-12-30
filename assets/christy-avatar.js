@@ -129,7 +129,8 @@
           width: "100%",
           height: "100%",
           objectFit: "cover",
-          opacity: "0.94",
+          objectPosition: "center top",
+          opacity: "0.96",
           pointerEvents: "none",
         });
         this.container.appendChild(bg);
@@ -151,6 +152,7 @@
           width: "100%",
           height: "100%",
           objectFit: "cover",
+          objectPosition: "center top",
           opacity: "0",
           transition: "opacity 160ms ease-out",
           pointerEvents: "none",
