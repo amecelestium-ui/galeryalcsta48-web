@@ -115,8 +115,30 @@ body {
 }
 
 .character-video-layer {
+  position: relative;
   inline-size: 100%;
   block-size: 100%;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* Identical geometry across poster <img>, vidA, and vidB (zero scale/border drift or ghosting) */
+.character-video-layer > .avatar-layer-media,
+.character-video-layer > video,
+.character-video-layer > img {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  transform: none;
+  object-fit: cover;
+  object-position: center 16%;
+  will-change: opacity;
+  pointer-events: none;
 }
 
 /* Subtle cinematic edge scrims: keeps HUD and right floating menu crisp while never washing out Christy */
