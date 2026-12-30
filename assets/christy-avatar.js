@@ -1,7 +1,7 @@
 /**
  * ChristyAvatarController — Zero-Flicker Dual-Video 35-Clip 4K UHD Avatar Controller
- * Supports SSE streaming (/chat/stream), instant LLM-bypass (/tap), standard (/chat),
- * MP4 fallback, reduced-motion respect, and graceful poster fallback if avatar proxy requires auth.
+ * Supports full-screen lobby stage framing, SSE streaming (/chat/stream), instant LLM-bypass (/tap),
+ * standard (/chat), MP4 fallback, reduced-motion respect, and seamless 4K anchor poster.
  */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) {
@@ -74,6 +74,7 @@
       this.apiBase = (opts.apiBase || "").replace(/\/$/, "");
       this.cdnBase = (opts.cdnBase || (this.apiBase ? `${this.apiBase}/avatar` : DEFAULT_CDN_BASE)).replace(/\/$/, "");
       this.fallbackPoster = opts.fallbackPoster || "";
+      this.objectPosition = opts.objectPosition || "center 16%";
       this.preferWebm = opts.preferWebm !== undefined ? opts.preferWebm : detectWebmSupport();
       this.boredAfterMs = opts.boredAfterMs ?? 25000;
       this.afkAfterMs = opts.afkAfterMs ?? 60000;
@@ -116,45 +117,50 @@
       this.container.style.overflow = "hidden";
       this.container.textContent = "";
 
-      if (this.fallbackPoster) {
-        const bg = document.createElement("img");
-        bg.src = this.fallbackPoster;
-        bg.alt = "Avatar Angelina Christy";
-        bg.width = 512;
-        bg.height = 512;
-        bg.decoding = "async";
-        Object.assign(bg.style, {
-          position: "absolute",
-          inset: "0",
-          width: "100%",
-          height: "100%",
-          objectFit: "cover",
-          objectPosition: "center top",
-          opacity: "0.96",
-          pointerEvents: "none",
-        });
-        this.container.appendChild(bg);
-      }
+      // Seamless 4K anchor backdrop behind the dual video buffers (zero black flash before first video frame)
+      const bg = document.createElement("img");
+      bg.src = this.posterUrl();
+      bg.alt = "Angelina Christy";
+      bg.width = 1080;
+      bg.height = 1080;
+      bg.decoding = "async";
+      bg.fetchPriority = "high";
+      bg.onerror = () => {
+        if (this.fallbackPoster && bg.src !== this.fallbackPoster) {
+          bg.src = this.fallbackPoster;
+        }
+      };
+      Object.assign(bg.style, {
+        position: "absolute",
+        inset: "0",
+        width: "100%",
+        height: "100%",
+        objectFit: "cover",
+        objectPosition: this.objectPosition,
+        opacity: "1",
+        pointerEvents: "none",
+      });
+      this.container.appendChild(bg);
 
       this.videos = [0, 1].map(() => {
         const v = document.createElement("video");
         v.muted = true;
         v.playsInline = true;
-        v.width = 512;
-        v.height = 512;
+        v.width = 1080;
+        v.height = 1080;
         v.setAttribute("playsinline", "");
         v.setAttribute("muted", "");
         v.preload = this.reducedMotion ? "none" : "auto";
-        v.poster = this.fallbackPoster || this.posterUrl();
+        v.poster = this.posterUrl();
         Object.assign(v.style, {
           position: "absolute",
           inset: "0",
           width: "100%",
           height: "100%",
           objectFit: "cover",
-          objectPosition: "center top",
+          objectPosition: this.objectPosition,
           opacity: "0",
-          transition: "opacity 160ms ease-out",
+          transition: "opacity 180ms ease-out",
           pointerEvents: "none",
         });
         this.container.appendChild(v);
@@ -220,7 +226,7 @@
           if (this.activeIdx === nextIdx) {
             curV.pause();
           }
-        }, 180);
+        }, 200);
         this.activeIdx = nextIdx;
       };
 
