@@ -4,74 +4,106 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#131314">
-  <title>Galery Alcsta48 — Christy AI &amp; Layanan Resmi</title>
-  <meta name="description" content="Ngobrol bareng Christy AI seputar JKT48 atau akses semua layanan Galery Alcsta48: Web PM, Bot @BxKEurekaabot, dan AlcstaMall.">
-  <meta property="og:title" content="Galery Alcsta48 — Christy AI">
-  <meta property="og:description" content="Ngobrol bareng Christy AI seputar JKT48 atau akses semua layanan Galery Alcsta48.">
+  <meta name="theme-color" content="#04060a">
+  <title>Galery Alcsta48</title>
+  <meta name="description" content="Portal resmi Galery Alcsta48 — Web PM, Bot @BxKEurekaabot, AlcstaMall, dan ruang interaktif Angelina Christy.">
+  <meta property="og:title" content="Galery Alcsta48">
+  <meta property="og:description" content="Portal resmi Galery Alcsta48 — Web PM, Bot Telegram, dan ruang interaktif Christy.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://galeryalcsta48.site/">
   <link rel="icon" type="image/png" href="pm/favicon.png">
   <link rel="apple-touch-icon" href="pm/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/hub.css?v=3.0">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/hub.css?v=4.0">
 </head>
-<body data-mode="home">
-  <a href="#chatInput" class="skip-link">Langsung ke kolom pesan</a>
+<body data-mode="lobby">
+  <a href="#linktreeStack" class="skip-link">Langsung ke menu tautan</a>
 
-  <!-- Minimalist 56px Top Header (blended into canvas) -->
-  <header class="top-header">
-    <div class="header-left">
+  <!-- FULL-SCREEN CINEMATIC LIVE STAGE (Photo 1: MLBB-style full-screen character lobby) -->
+  <div class="lobby-stage" id="lobbyStage">
+    <div class="stage-ambient" aria-hidden="true"></div>
+    <div class="character-viewport" id="characterViewport">
+      <div
+        id="christyAvatarBox"
+        class="character-video-layer"
+        role="button"
+        tabindex="0"
+        aria-label="Sentuh Christy untuk menyapa"
+        title="Sentuh Christy"
+      ></div>
+    </div>
+    <div class="stage-vignette" aria-hidden="true"></div>
+  </div>
+
+  <!-- MINIMAL FLOATING TOP HUD -->
+  <header class="lobby-hud">
+    <div class="hud-left">
       <button
         type="button"
         id="drawerOpen"
-        class="header-icon-btn"
-        aria-label="Buka menu navigasi"
+        class="hud-circle-btn"
+        aria-label="Buka menu samping"
         aria-expanded="false"
         aria-controls="navDrawer"
       >
-        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
           <line x1="4" y1="7" x2="20" y2="7"></line>
           <line x1="4" y1="12" x2="20" y2="12"></line>
           <line x1="4" y1="17" x2="20" y2="17"></line>
         </svg>
       </button>
-      <button type="button" id="brandHomeBtn" class="brand-btn" title="Kembali ke beranda">
-        Galery Alcsta48
-      </button>
+
+      <div class="hud-brand" id="brandHomeBtn" role="button" tabindex="0">
+        <img src="pm/icon-192.png" alt="" width="30" height="30" class="hud-brand-logo">
+        <div class="hud-brand-copy">
+          <strong>Galery Alcsta48</strong>
+          <span>@galeryalcsta48</span>
+        </div>
+      </div>
     </div>
 
-    <div class="header-right">
-      <span class="online-indicator" id="aiStatusChip" aria-live="polite">
-        <span class="online-dot" aria-hidden="true"></span>
+    <div class="hud-right">
+      <div class="hud-mode-switch" role="tablist" aria-label="Tampilan panel kanan">
+        <button type="button" id="tabLobbyBtn" class="hud-tab is-active" role="tab" aria-selected="true">Menu</button>
+        <button type="button" id="tabChatBtn" class="hud-tab" role="tab" aria-selected="false">Obrolan</button>
+      </div>
+
+      <span class="hud-online" id="aiStatusChip" aria-live="polite">
+        <span class="hud-online-dot" aria-hidden="true"></span>
         <span id="aiStatusText">Online</span>
       </span>
+
       <button
         type="button"
-        id="headerResetBtn"
-        class="header-icon-btn reset-chat-btn"
-        aria-label="Chat baru"
-        title="Chat baru"
-        hidden
+        id="btnShareTop"
+        class="hud-circle-btn"
+        aria-label="Salin tautan Galery Alcsta48"
+        title="Salin link"
       >
-        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 20h9"></path>
-          <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="18" cy="5" r="3"></circle>
+          <circle cx="6" cy="12" r="3"></circle>
+          <circle cx="18" cy="19" r="3"></circle>
+          <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+          <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
         </svg>
       </button>
     </div>
   </header>
 
-  <!-- Native Modal Sidebar Drawer (scroll-snap swipe + Escape + light dismiss) -->
+  <!-- NATIVE MODAL SIDEBAR DRAWER -->
   <dialog class="Drawer" id="navDrawer" aria-label="Menu Galery Alcsta48">
     <div class="Drawer-scroller">
-      <nav class="Drawer-sheet" aria-label="Navigasi utama">
+      <nav class="Drawer-sheet" aria-label="Navigasi lengkap">
         <div class="drawer-head">
-          <span class="drawer-title">Galery Alcsta48</span>
-          <button type="button" id="drawerClose" class="header-icon-btn" aria-label="Tutup menu" autofocus>
-            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <div class="drawer-brand">
+            <img src="pm/icon-192.png" alt="" width="30" height="30" class="hud-brand-logo">
+            <span>Galery Alcsta48</span>
+          </div>
+          <button type="button" id="drawerClose" class="hud-circle-btn" aria-label="Tutup menu" autofocus>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
             </svg>
@@ -79,28 +111,22 @@
         </div>
 
         <div class="drawer-body">
-          <button type="button" id="btnNewChatDrawer" class="drawer-new-chat">
-            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-              <line x1="12" y1="5" x2="12" y2="19"></line>
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-            </svg>
-            <span>Chat Baru</span>
+          <button type="button" id="btnNewChatDrawer" class="drawer-primary-btn">
+            <span>+ Obrolan Baru</span>
           </button>
 
-          <p class="drawer-label">Layanan &amp; Tautan</p>
+          <p class="drawer-label">Menu Cepat</p>
           <ul class="drawer-links" id="drawerLinksList"></ul>
 
           <p class="drawer-label">Lainnya</p>
           <ul class="drawer-links">
             <li>
               <button type="button" id="btnDrawerShare" class="drawer-link-item">
-                <span class="drawer-link-icon" aria-hidden="true">🔗</span>
                 <span>Salin Link Web</span>
               </button>
             </li>
             <li>
               <button type="button" id="btnDrawerGuide" class="drawer-link-item">
-                <span class="drawer-link-icon" aria-hidden="true">❓</span>
                 <span>Panduan Akses</span>
               </button>
             </li>
@@ -108,103 +134,95 @@
         </div>
 
         <footer class="drawer-footer">
-          <p>AI fanmade &bull; Bukan akun resmi Christy</p>
+          <p>Galery Alcsta48 &bull; Fanmade Interactive Lobby</p>
         </footer>
       </nav>
     </div>
   </dialog>
 
-  <!-- Main Single-Column Centered Workspace -->
-  <main class="workspace" id="mainWorkspace">
-    <!-- Persistent Live Double-Buffer Avatar Dock (morphs seamlessly from Hero -> Floating Mini -> Expanded Preview) -->
-    <div class="avatar-dock-backdrop" id="avatarZoomBackdrop" hidden></div>
-    <div class="avatar-dock" id="avatarDock">
-      <div class="avatar-ring-shell" id="avatarRingShell">
-        <div
-          id="christyAvatarBox"
-          class="avatar-circle"
-          role="button"
-          tabindex="0"
-          aria-label="Sentuh avatar Christy"
-          title="Sentuh avatar Christy"
-        ></div>
-        <span class="avatar-ripple" id="avatarRipple" aria-hidden="true"></span>
-        <button
-          type="button"
-          id="avatarExpandBtn"
-          class="avatar-expand-btn"
-          aria-label="Perbesar tampilan avatar"
-          aria-expanded="false"
-          title="Perbesar avatar"
-        >
-          <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="15 3 21 3 21 9"></polyline>
-            <polyline points="9 21 3 21 3 15"></polyline>
-            <line x1="21" y1="3" x2="14" y2="10"></line>
-            <line x1="3" y1="21" x2="10" y2="14"></line>
-          </svg>
-        </button>
+  <!-- INTERACTIVE LOBBY OVERLAY LAYER -->
+  <main class="lobby-overlay">
+    <!-- LEFT LOWER STAGE: Character Nameplate + Floating Tap Reaction Subtitle -->
+    <section class="character-caption" aria-label="Angelina Christy">
+      <div class="tap-speech" id="tapSpeech" role="status" aria-live="polite" hidden></div>
+      <div class="nameplate">
+        <p class="nameplate-eyebrow">TEAM PASSION &bull; GALERY ALCSTA48</p>
+        <h1>Angelina Christy</h1>
       </div>
-      <div class="tap-micro-bubble" id="tapMicroBubble" role="status" aria-live="polite" hidden></div>
-    </div>
-
-    <!-- STATE A: HOME / LINKTREE LANDING -->
-    <section class="home-section" id="homeSection" aria-label="Beranda Galery Alcsta48">
-      <div class="hero-copy">
-        <h1>Halo! Mau bahas apa nih?</h1>
-        <p>Ngobrol bareng Christy AI seputar JKT48 atau akses semua layanan Galery Alcsta48.</p>
-      </div>
-
-      <nav class="linktree-grid" id="linktreeGrid" aria-label="Tautan layanan Galery Alcsta48"></nav>
     </section>
 
-    <!-- STATE B: ACTIVE CHAT STREAM (Gemini flowing layout) -->
-    <section class="chat-section" id="chatSection" aria-label="Percakapan dengan Christy AI" hidden>
-      <div id="chatMessages" class="chat-stream" role="log" aria-live="polite" aria-relevant="additions text"></div>
-    </section>
+    <!-- RIGHT FLOATING PANEL: Photo 2 Floating Linktree Stack (Lobby Mode) OR Sleek Floating Chat (Chat Mode) -->
+    <aside class="floating-dock" aria-label="Menu tautan dan percakapan">
+      <!-- STATE A: FLOATING TACTILE LINKTREE STACK (Photo 2 inspired) -->
+      <section class="linktree-panel" id="linktreePanel" aria-label="Daftar menu Galery Alcsta48">
+        <div class="lt-quick-icons" aria-label="Pintasan cepat">
+          <a href="pm/" class="lt-icon-circle" aria-label="Web PM" title="Web PM">
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+          </a>
+          <a href="https://t.me/BxKEurekaabot" target="_blank" rel="noopener noreferrer" class="lt-icon-circle" aria-label="Bot Telegram @BxKEurekaabot" title="Bot Telegram">
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+          </a>
+          <a href="https://alcstamall.my.id" target="_blank" rel="noopener noreferrer" class="lt-icon-circle" aria-label="AlcstaMall" title="AlcstaMall">
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
+          </a>
+          <button type="button" id="btnOpenGuideIcon" class="lt-icon-circle" aria-label="Panduan" title="Panduan Akses">
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+          </button>
+        </div>
+
+        <nav class="lt-stack" id="linktreeStack" aria-label="Tautan utama Galery Alcsta48"></nav>
+      </section>
+
+      <!-- STATE B: FLOATING CONVERSATION STREAM OVER THE LOBBY -->
+      <section class="chat-panel" id="chatPanel" aria-label="Percakapan dengan Christy" hidden>
+        <div class="chat-panel-bar">
+          <button type="button" id="btnBackToMenu" class="chat-bar-btn">← Menu Tautan</button>
+          <button type="button" id="btnResetChat" class="chat-bar-btn">Reset</button>
+        </div>
+        <div id="chatMessages" class="chat-stream" role="log" aria-live="polite" aria-relevant="additions text"></div>
+      </section>
+
+      <!-- FLOATING COMPACT COMPOSER (anchored cleanly at bottom of the right dock) -->
+      <div class="dock-composer">
+        <div class="quick-prompts" id="promptChipsRow" aria-label="Topik cepat">
+          <button type="button" class="quick-chip" data-prompt="kapan jkt48 lahir">Sejarah JKT48</button>
+          <button type="button" class="quick-chip" data-prompt="siapa kapten team passion">Team Passion</button>
+          <button type="button" class="quick-chip" data-prompt="cara nonton teater gratis gimana?">Teater Gratis</button>
+          <button type="button" class="quick-chip" data-prompt="hai, lagi ngapain nih?">Sapa Christy</button>
+        </div>
+
+        <form id="chatForm" class="lobby-input-bar">
+          <label for="chatInput" class="visually-hidden">Tulis pesan untuk Christy</label>
+          <textarea
+            id="chatInput"
+            rows="1"
+            maxlength="600"
+            placeholder="Ngobrol sama Christy..."
+            autocomplete="off"
+          ></textarea>
+          <button type="submit" id="chatSendBtn" class="send-btn" aria-label="Kirim pesan" disabled>
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="19" x2="12" y2="5"></line>
+              <polyline points="5 12 12 5 19 12"></polyline>
+            </svg>
+          </button>
+        </form>
+      </div>
+    </aside>
   </main>
-
-  <!-- Sticky Bottom Composer Area (Quick Prompt Chips + Gemini Pill Input) -->
-  <div class="composer-dock">
-    <div class="composer-inner">
-      <div class="prompt-chips-row" id="promptChipsRow" aria-label="Saran pertanyaan cepat">
-        <button type="button" class="prompt-chip" data-prompt="Siapa kapten JKT48 dan siapa saja kapten 3 tim di tahun 2026?">Kapten &amp; 3 Tim 2026</button>
-        <button type="button" class="prompt-chip" data-prompt="Gimana cara dapat tiket teater gratis First Experience dan berapa harga tiket tahun 2027?">Tiket Teater Gratis</button>
-        <button type="button" class="prompt-chip" data-prompt="Apa saja setlist terbaru JKT48 era FIGHT! sekarang?">Setlist Terbaru</button>
-        <button type="button" class="prompt-chip" data-prompt="Halo Christy, apa kabar hari ini? Lagi sibuk apa nih?">Ngobrol Santai</button>
-      </div>
-
-      <form id="chatForm" class="input-pill">
-        <label for="chatInput" class="visually-hidden">Tanya Christy atau ketik pesan</label>
-        <textarea
-          id="chatInput"
-          rows="1"
-          maxlength="600"
-          placeholder="Tanya Christy atau ketik pesan..."
-          autocomplete="off"
-        ></textarea>
-        <button type="submit" id="chatSendBtn" class="send-circle-btn" aria-label="Kirim pesan" disabled>
-          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="12" y1="19" x2="12" y2="5"></line>
-            <polyline points="5 12 12 5 19 12"></polyline>
-          </svg>
-        </button>
-      </form>
-    </div>
-  </div>
 
   <!-- Debug Pill (ONLY visible when URL contains ?debug=1) -->
   <aside id="debugPill" class="debug-pill" hidden aria-label="Informasi debug"></aside>
 
-  <!-- Subtle Non-Blocking Toast -->
+  <!-- Subtle Toast -->
   <div id="toastLive" class="toast-banner" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <!-- Native Guide Modal -->
   <dialog id="guideDialog" class="clean-dialog" closedby="any" aria-labelledby="guideDialogTitle">
     <div class="dialog-inner">
       <header class="dialog-head">
-        <h1 id="guideDialogTitle">Cara Akses Galery Alcsta48</h1>
-        <button type="button" id="btnCloseDialog" class="header-icon-btn" aria-label="Tutup panduan" autofocus>
+        <h1 id="guideDialogTitle">Panduan Galery Alcsta48</h1>
+        <button type="button" id="btnCloseDialog" class="hud-circle-btn" aria-label="Tutup panduan" autofocus>
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <line x1="18" y1="6" x2="6" y2="18"></line>
             <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -212,9 +230,9 @@
         </button>
       </header>
       <ol class="guide-steps">
-        <li><strong>Ngobrol dengan Christy AI:</strong> Ketik pesan langsung di kolom bawah atau sentuh avatar Christy untuk reaksi instan.</li>
+        <li><strong>Interaksi Lobby:</strong> Sentuh Christy di layar untuk sapaan langsung, atau tulis pesan di kolom bawah untuk mengobrol.</li>
         <li><strong>Daftar Akun Web PM:</strong> Buka bot <code>@BxKEurekaabot</code> lalu kirim <code>/regis</code> untuk membuat ID &amp; sandi.</li>
-        <li><strong>Order Paket PM:</strong> Kirim <code>/orderpm</code> di bot untuk pembayaran QRIS otomatis, lalu akses portal lewat kartu <strong>Web PM</strong>.</li>
+        <li><strong>Order Paket PM:</strong> Kirim <code>/orderpm</code> di bot untuk pembayaran QRIS otomatis, lalu buka <strong>Web PM</strong>.</li>
       </ol>
       <footer class="dialog-foot">
         <a href="https://t.me/BxKEurekaabot?start=regis" target="_blank" rel="noopener noreferrer" class="dialog-cta">Buka @BxKEurekaabot ↗</a>
@@ -222,7 +240,7 @@
     </div>
   </dialog>
 
-  <script defer src="assets/christy-avatar.js?v=3.0"></script>
-  <script defer src="assets/hub.js?v=3.0"></script>
+  <script defer src="assets/christy-avatar.js?v=4.0"></script>
+  <script defer src="assets/hub.js?v=4.0"></script>
 </body>
 </html>
