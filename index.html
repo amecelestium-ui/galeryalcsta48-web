@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#070b14">
-  <title>Galery Alcsta48 — Hub Resmi &amp; Portal Web PM</title>
-  <meta name="description" content="Pusat tautan resmi Galery Alcsta48: Web Privat Message (APM), Bot Order @BxKEurekaabot, AlcstaMall, dan saluran update komunitas.">
-  <meta property="og:title" content="Galery Alcsta48 — Official Link Hub">
-  <meta property="og:description" content="Akses cepat semua layanan Galery Alcsta48: Web PM, Bot Telegram, dan Ekosistem Alcsta.">
+  <title>Galery Alcsta48 — Room Chat Christy AI &amp; Portal Ekosistem</title>
+  <meta name="description" content="Room Chat interaktif Avatar Angelina Christy (JKT48 RAG + 4K Avatar) &amp; Portal Resmi Galery Alcsta48: Web PM, Bot @BxKEurekaabot, dan AlcstaMall.">
+  <meta property="og:title" content="Galery Alcsta48 — Room Chat Christy AI &amp; Official Hub">
+  <meta property="og:description" content="Ngobrol langsung bareng Avatar Christy AI sekaligus akses cepat Web PM, Bot Telegram, &amp; layanan Galery Alcsta48.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://galeryalcsta48.site/">
   <link rel="icon" type="image/png" href="pm/favicon.png">
@@ -16,61 +16,290 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/hub.css?v=1.0">
+  <link rel="stylesheet" href="assets/hub.css?v=2.0">
 </head>
 <body>
-  <a href="#main-content" class="skip-link">Lewati ke daftar tautan</a>
+  <a href="#main-content" class="skip-link">Lewati ke room chat</a>
   <div class="ambient-bg" aria-hidden="true"></div>
 
-  <div class="hub-shell">
-    <header class="profile-header">
-      <div class="avatar-ring">
-        <img src="pm/icon-192.png" alt="Logo Galery Alcsta48" class="avatar-img" width="88" height="88" fetchpriority="high">
-      </div>
-      <div class="profile-badge">
-        <span class="live-dot" aria-hidden="true"></span>
-        <span>OFFICIAL HUB • GALERYALCSTA48.SITE</span>
-      </div>
-      <h1 id="main-content" tabindex="-1">Galery Alcsta48</h1>
-      <p class="profile-bio">
-        Pusat akses resmi ekosistem Alcsta — Web Private Message, Bot Telegram @BxKEurekaabot, &amp; update komunitas dalam satu portal cepat.
-      </p>
+  <!-- Compact Single-Row Top Navigation Bar -->
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <div class="top-left">
+        <button
+          type="button"
+          id="drawerOpen"
+          class="icon-btn"
+          aria-label="Buka menu navigasi"
+          aria-expanded="false"
+          aria-controls="navDrawer"
+        >
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
 
-      <div class="header-actions">
-        <a href="pm/" class="btn-primary-pill">
-          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-          <span>Buka Web PM</span>
+        <a href="#chat" class="brand-lockup" data-switch-view="chat">
+          <img src="pm/icon-192.png" alt="" class="brand-logo" width="32" height="32" fetchpriority="high">
+          <span class="brand-text">
+            <strong>Galery Alcsta48</strong>
+            <span class="brand-sub">Christy AI &amp; Hub</span>
+          </span>
         </a>
-        <button type="button" id="btnShareHub" class="btn-ghost-pill">
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-          <span>Salin Link</span>
-        </button>
-        <button type="button" id="btnGuideDialog" class="btn-ghost-pill">
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-          <span>Panduan</span>
-        </button>
       </div>
-    </header>
 
-    <main>
+      <nav class="view-switcher" aria-label="Tampilan utama">
+        <button type="button" class="switch-btn is-active" data-switch-view="chat" aria-pressed="true">
+          Room Chat
+        </button>
+        <button type="button" class="switch-btn" data-switch-view="menu" aria-pressed="false">
+          Portal Menu
+        </button>
+      </nav>
+
+      <div class="top-right">
+        <span class="status-chip" id="aiStatusChip" title="Status koneksi backend Christy AI">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="aiStatusText">Menyambungkan...</span>
+        </span>
+        <a href="pm/" class="btn-pm-quick">Web PM</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Native Modal Navigation Drawer (scroll-snap swipe to dismiss + light dismiss + Escape) -->
+  <dialog class="Drawer" id="navDrawer" aria-label="Menu navigasi Galery Alcsta48">
+    <div class="Drawer-scroller">
+      <nav class="Drawer-sheet" aria-label="Daftar menu dan ekosistem Alcsta48">
+        <div class="drawer-head">
+          <div class="drawer-brand">
+            <img src="pm/icon-192.png" alt="" width="36" height="36" class="brand-logo">
+            <div>
+              <strong>Galery Alcsta48</strong>
+              <span class="drawer-domain">galeryalcsta48.site</span>
+            </div>
+          </div>
+          <button type="button" id="drawerClose" class="icon-btn" aria-label="Tutup menu" autofocus>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="drawer-body">
+          <p class="drawer-section-label">Tampilan Utama</p>
+          <ul class="drawer-list">
+            <li>
+              <button type="button" class="drawer-item is-active" data-drawer-view="chat">
+                <span aria-hidden="true">💬</span>
+                <span>Room Chat Christy AI</span>
+                <span class="drawer-tag">Utama</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="drawer-item" data-drawer-view="menu">
+                <span aria-hidden="true">🧩</span>
+                <span>Semua Kotak Layanan</span>
+                <span class="drawer-tag">Hub</span>
+              </button>
+            </li>
+          </ul>
+
+          <p class="drawer-section-label">Ekosistem Alcsta48</p>
+          <ul class="drawer-list">
+            <li>
+              <a class="drawer-item" href="pm/">
+                <span aria-hidden="true">📩</span>
+                <span>Alcsta Privat Message (Web PM)</span>
+              </a>
+            </li>
+            <li>
+              <a class="drawer-item" href="https://t.me/BxKEurekaabot?start=orderpm" target="_blank" rel="noopener noreferrer">
+                <span aria-hidden="true">🛒</span>
+                <span>Order &amp; Langganan PM</span>
+              </a>
+            </li>
+            <li>
+              <a class="drawer-item" href="https://t.me/BxKEurekaabot?start=regis" target="_blank" rel="noopener noreferrer">
+                <span aria-hidden="true">🔐</span>
+                <span>Daftar Akun Web PM (/regis)</span>
+              </a>
+            </li>
+            <li>
+              <a class="drawer-item" href="https://t.me/BxKEurekaabot" target="_blank" rel="noopener noreferrer">
+                <span aria-hidden="true">⚡</span>
+                <span>Bot Komunitas &amp; Gacha</span>
+              </a>
+            </li>
+            <li>
+              <a class="drawer-item" href="https://alcstamall.my.id" target="_blank" rel="noopener noreferrer">
+                <span aria-hidden="true">🛍️</span>
+                <span>AlcstaMall Marketplace &amp; WTB</span>
+              </a>
+            </li>
+          </ul>
+
+          <p class="drawer-section-label">Status Koneksi Live</p>
+          <div class="drawer-status-box">
+            <div class="drawer-status-row">
+              <span>Christy AI Space</span>
+              <strong id="drawerAiStatus">Mengecek...</strong>
+            </div>
+            <div class="drawer-status-row">
+              <span>Core Alcsta48</span>
+              <strong id="drawerCoreStatus">Mengecek...</strong>
+            </div>
+            <div class="drawer-status-row">
+              <span>Basis Data RAG</span>
+              <strong id="drawerRagStatus">189 kartu</strong>
+            </div>
+          </div>
+
+          <div class="drawer-actions">
+            <button type="button" id="btnDrawerShare" class="btn-ghost-pill">Salin Link Web</button>
+            <button type="button" id="btnDrawerGuide" class="btn-ghost-pill">Panduan Akses</button>
+          </div>
+        </div>
+      </nav>
+    </div>
+  </dialog>
+
+  <main id="main-content" class="app-main" tabindex="-1">
+    <!-- VIEW 1 (DEFAULT): CHRISTY AI CHAT ROOM -->
+    <section id="viewChat" class="chat-workspace" aria-label="Room Chat Avatar Angelina Christy">
+      <aside class="stage-card">
+        <div class="avatar-frame-wrap">
+          <div
+            id="christyAvatarBox"
+            class="avatar-stage"
+            role="button"
+            tabindex="0"
+            aria-label="Sentuh avatar Christy untuk reaksi instan"
+            title="Klik atau tap avatar Christy!"
+          ></div>
+          <span class="stage-live-badge" id="avatarStateBadge">idle</span>
+        </div>
+
+        <div class="stage-info">
+          <div class="stage-title-row">
+            <div>
+              <h1>Angelina Christy</h1>
+              <p class="stage-subtitle">Kapten Team Passion &bull; JKT48 RAG Des 2026</p>
+            </div>
+            <button type="button" id="btnQuickTap" class="btn-tap-pill" title="Colek Christy (respons instan)">
+              👋 Colek
+            </button>
+          </div>
+
+          <div class="stage-meta-row">
+            <span>Clip: <code id="avatarClipBadge">01_idle_calm</code></span>
+            <span id="avatarMediaHint" class="media-hint">4K Avatar</span>
+          </div>
+
+          <div class="quick-prompts" aria-label="Pertanyaan cepat">
+            <button type="button" class="prompt-chip" data-prompt="Halo Christy, apa kabar hari ini?">Halo Christy!</button>
+            <button type="button" class="prompt-chip" data-prompt="Siapa kapten JKT48 dan siapa saja kapten 3 tim di tahun 2026?">Kapten &amp; 3 Tim 2026</button>
+            <button type="button" class="prompt-chip" data-prompt="Gimana cara dapat tiket teater gratis First Experience dan berapa harga tiket 2027?">Tiket Teater Gratis</button>
+            <button type="button" class="prompt-chip" data-prompt="Christy aku lagi capek banget hari ini, semangatin dong">Lagi capek nih</button>
+          </div>
+
+          <div class="stage-footer-links">
+            <button type="button" class="btn-subtle-link" data-switch-view="menu">🧩 Buka Portal Menu (7 Layanan)</button>
+            <a href="pm/" class="btn-subtle-link">📩 Masuk Web PM</a>
+          </div>
+        </div>
+      </aside>
+
+      <section class="chat-panel" aria-label="Percakapan dengan Christy">
+        <header class="chat-header">
+          <div class="chat-header-id">
+            <img src="pm/skin/ANGELINA_CHRISTY_LEGEND.jpg" alt="" width="40" height="40" class="chat-mini-avatar">
+            <div>
+              <h2>Room Chat Christy AI</h2>
+              <p id="chatSubStatus">Terhubung ke HF Spaces CPU Basic &amp; Alcsta48 Core</p>
+            </div>
+          </div>
+          <div class="chat-header-actions">
+            <button type="button" id="btnResetChat" class="btn-xs-ghost" title="Mulai percakapan baru">Reset</button>
+            <button type="button" class="btn-xs-ghost mobile-only-menu" data-switch-view="menu">Menu</button>
+          </div>
+        </header>
+
+        <div id="chatMessages" class="chat-messages" role="log" aria-live="polite" aria-relevant="additions text">
+          <article class="msg msg-bot">
+            <div class="msg-bubble">
+              <p class="msg-text">Haloo! Selamat datang di Galery Alcsta48! Aku Christy, yuk ngobrol santai atau tanya apa aja soal JKT48, setlist, sampai biodata member. Kamu juga bisa klik avatar aku atau buka menu di kiri atas buat masuk ke Web PM &amp; bot Alcsta hehe.</p>
+            </div>
+            <div class="msg-meta">Christy AI &bull; siap ngobrol &bull; klik avatar untuk colek instan</div>
+          </article>
+        </div>
+
+        <form id="chatForm" class="chat-composer">
+          <label for="chatInput" class="visually-hidden">Tulis pesan untuk Christy</label>
+          <textarea
+            id="chatInput"
+            rows="1"
+            maxlength="600"
+            placeholder="Tulis pesan ke Christy... (Enter kirim, Shift+Enter baris baru)"
+            autocomplete="off"
+          ></textarea>
+          <button type="submit" id="chatSendBtn" class="btn-send">
+            <span>Kirim</span>
+          </button>
+        </form>
+      </section>
+    </section>
+
+    <!-- VIEW 2: PORTAL & KOTAK LAYANAN (LINKTREE HUB) -->
+    <section id="viewMenu" class="hub-shell" hidden aria-label="Portal Layanan Galery Alcsta48">
+      <header class="profile-header">
+        <div class="avatar-ring">
+          <img src="pm/icon-192.png" alt="Logo Galery Alcsta48" class="avatar-img" width="84" height="84">
+        </div>
+        <div class="profile-badge">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span>OFFICIAL HUB &bull; GALERYALCSTA48.SITE</span>
+        </div>
+        <h2>Portal Layanan Galery Alcsta48</h2>
+        <p class="profile-bio">
+          Akses cepat seluruh ekosistem Alcsta48 — Room Chat Christy AI, Web Private Message, Bot Telegram @BxKEurekaabot, dan AlcstaMall.
+        </p>
+
+        <div class="header-actions">
+          <button type="button" class="btn-primary-pill" data-switch-view="chat">
+            <span>💬 Kembali ke Room Chat</span>
+          </button>
+          <button type="button" id="btnShareHub" class="btn-ghost-pill">
+            <span>Salin Link</span>
+          </button>
+          <button type="button" id="btnGuideDialog" class="btn-ghost-pill">
+            <span>Panduan</span>
+          </button>
+        </div>
+      </header>
+
       <nav aria-label="Filter kategori tautan" class="filter-bar" id="filterBar">
         <button type="button" class="filter-pill is-active" data-filter="all" aria-pressed="true">Semua Kotak</button>
+        <button type="button" class="filter-pill" data-filter="ai" aria-pressed="false">AI Chat</button>
         <button type="button" class="filter-pill" data-filter="pm" aria-pressed="false">Web PM &amp; Order</button>
         <button type="button" class="filter-pill" data-filter="community" aria-pressed="false">Bot &amp; Komunitas</button>
         <button type="button" class="filter-pill" data-filter="ecosystem" aria-pressed="false">Ekosistem</button>
       </nav>
 
-      <section aria-label="Daftar tautan utama">
-        <h2 class="visually-hidden">Daftar Layanan Galery Alcsta48</h2>
+      <section aria-label="Daftar kotak layanan utama">
+        <h3 class="visually-hidden">Daftar Layanan Galery Alcsta48</h3>
         <div id="cardsGrid" class="cards-grid"></div>
       </section>
-    </main>
 
-    <footer class="hub-footer">
-      <p>&copy; 2026 Galery Alcsta48 &bull; <span class="mono">galeryalcsta48.site</span></p>
-      <p class="footer-note">Semua kotak dapat disesuaikan isi &amp; tautannya kapan saja.</p>
-    </footer>
-  </div>
+      <footer class="hub-footer">
+        <p>&copy; 2026 Galery Alcsta48 &bull; <span class="mono">galeryalcsta48.site</span></p>
+        <p class="footer-note">Terhubung ke Space Christy AI (CPU Basic) &amp; Alcsta48 Core.</p>
+      </footer>
+    </section>
+  </main>
 
   <div id="toastLive" class="toast-banner" role="status" aria-live="polite" aria-atomic="true"></div>
 
@@ -82,9 +311,9 @@
       </header>
       <div class="dialog-body">
         <ol class="guide-steps">
-          <li><strong>Daftar Akun:</strong> Buka bot <code>@BxKEurekaabot</code> lalu kirim <code>/regis</code> untuk mendapatkan ID &amp; Password Web PM.</li>
-          <li><strong>Order Paket PM:</strong> Kirim <code>/orderpm</code> atau <code>/belipm &lt;nama&gt;</code> di bot untuk pembayaran QRIS otomatis.</li>
-          <li><strong>Buka Portal Web PM:</strong> Pilih kotak <strong>Alcsta Privat Message</strong> di halaman ini untuk membaca arsip &amp; update real-time.</li>
+          <li><strong>Room Chat Christy AI:</strong> Langsung ketik pesan di halaman depan atau klik avatar Christy untuk colek instan.</li>
+          <li><strong>Daftar Akun Web PM:</strong> Buka bot <code>@BxKEurekaabot</code> lalu kirim <code>/regis</code> untuk mendapatkan ID &amp; Password Web PM.</li>
+          <li><strong>Order Paket PM:</strong> Kirim <code>/orderpm</code> di bot untuk pembayaran QRIS otomatis, lalu masuk lewat tombol <strong>Web PM</strong> di kanan atas atau menu drawer.</li>
         </ol>
       </div>
       <footer class="dialog-foot">
@@ -93,6 +322,7 @@
     </div>
   </dialog>
 
-  <script defer src="assets/hub.js?v=1.0"></script>
+  <script defer src="assets/christy-avatar.js?v=2.0"></script>
+  <script defer src="assets/hub.js?v=2.0"></script>
 </body>
 </html>
