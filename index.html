@@ -6,22 +6,24 @@
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#04060a">
   <title>Galery Alcsta48</title>
-  <meta name="description" content="Portal resmi Galery Alcsta48 — Web PM, Bot @BxKEurekaabot, AlcstaMall, dan ruang interaktif Angelina Christy.">
+  <meta name="description" content="Portal resmi Galery Alcsta48 — Web PM, Regis PM, AlcstaMall, Streaming JKT48, Live Member IDN/Showroom, dan ruang interaktif Angelina Christy.">
   <meta property="og:title" content="Galery Alcsta48">
-  <meta property="og:description" content="Portal resmi Galery Alcsta48 — Web PM, Bot Telegram, dan ruang interaktif Christy.">
+  <meta property="og:description" content="Portal resmi Galery Alcsta48 — Web PM, Streaming JKT48, Live Member, komunitas Telegram, dan ruang interaktif Christy.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://galeryalcsta48.site/">
   <link rel="icon" type="image/png" href="pm/favicon.png">
   <link rel="apple-touch-icon" href="pm/icon-192.png">
+  <link rel="preload" as="image" href="assets/avatar-720p/poster-720p.jpg" fetchpriority="high">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://alcsta48-christy-avatar-chat.hf.space" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/hub.css?v=4.1">
+  <link rel="stylesheet" href="assets/hub.css?v=5.0">
 </head>
 <body data-mode="lobby">
   <a href="#linktreeStack" class="skip-link">Langsung ke menu tautan</a>
 
-  <!-- FULL-SCREEN CINEMATIC LIVE STAGE (Photo 1: MLBB-style full-screen character lobby) -->
+  <!-- FULL-SCREEN LIVE STAGE (720p H.264 hardware-accelerated + local device cache) -->
   <div class="lobby-stage" id="lobbyStage">
     <div class="stage-ambient" aria-hidden="true"></div>
     <div class="character-viewport" id="characterViewport">
@@ -59,7 +61,7 @@
         <img src="pm/icon-192.png" alt="" width="30" height="30" class="hud-brand-logo">
         <div class="hud-brand-copy">
           <strong>Galery Alcsta48</strong>
-          <span>@galeryalcsta48</span>
+          <span>@galeryalcsta48ofc</span>
         </div>
       </div>
     </div>
@@ -115,7 +117,23 @@
             <span>+ Obrolan Baru</span>
           </button>
 
-          <p class="drawer-label">Menu Cepat</p>
+          <!-- Local Device Video Vault Control (Hemat Kuota!) -->
+          <section class="vault-card" aria-label="Penyimpanan Video Lokal">
+            <div class="vault-card-head">
+              <span class="vault-title">Video Lokal (Hemat Kuota)</span>
+              <span class="vault-badge" id="vaultCountBadge">0/35</span>
+            </div>
+            <p class="vault-desc" id="vaultStatusText">Klip 720p otomatis tersimpan lokal di perangkatmu setelah 1x unduh.</p>
+            <div class="vault-bar" aria-hidden="true">
+              <span class="vault-bar-fill" id="vaultProgressFill" style="width: 0%"></span>
+            </div>
+            <div class="vault-actions">
+              <button type="button" id="btnCacheAllVideos" class="vault-btn-primary">Simpan Semua Offline</button>
+              <button type="button" id="btnClearVideoCache" class="vault-btn-ghost">Hapus Cache</button>
+            </div>
+          </section>
+
+          <p class="drawer-label">Menu Utama</p>
           <ul class="drawer-links" id="drawerLinksList"></ul>
 
           <p class="drawer-label">Lainnya</p>
@@ -134,7 +152,7 @@
         </div>
 
         <footer class="drawer-footer">
-          <p>Galery Alcsta48 &bull; Fanmade Interactive Lobby</p>
+          <p>Galery Alcsta48 &bull; 720p Local-Cached Lobby</p>
         </footer>
       </nav>
     </div>
@@ -151,26 +169,46 @@
       </div>
     </section>
 
-    <!-- RIGHT FLOATING PANEL: Photo 2 Floating Linktree Stack (Lobby Mode) OR Sleek Floating Chat (Chat Mode) -->
-    <aside class="floating-dock" aria-label="Menu tautan dan percakapan">
-      <!-- STATE A: FLOATING TACTILE LINKTREE STACK (Photo 2 inspired) -->
+    <!-- RIGHT FLOATING PANEL: Dark Glassmorphism Linktree Stack (Lobby) OR Floating Chat (Chat Mode) -->
+    <aside class="floating-dock" id="floatingDock" aria-label="Menu tautan dan percakapan">
+      <!-- STATE A: FLOATING GLASSMORPHISM LINKTREE STACK (13 items exact order) -->
       <section class="linktree-panel" id="linktreePanel" aria-label="Daftar menu Galery Alcsta48">
-        <div class="lt-quick-icons" aria-label="Pintasan cepat">
-          <a href="pm/" class="lt-icon-circle" aria-label="Web PM" title="Web PM">
-            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-          </a>
-          <a href="https://t.me/BxKEurekaabot" target="_blank" rel="noopener noreferrer" class="lt-icon-circle" aria-label="Bot Telegram @BxKEurekaabot" title="Bot Telegram">
-            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
-          </a>
-          <a href="https://alcstamall.my.id" target="_blank" rel="noopener noreferrer" class="lt-icon-circle" aria-label="AlcstaMall" title="AlcstaMall">
-            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
-          </a>
-          <button type="button" id="btnOpenGuideIcon" class="lt-icon-circle" aria-label="Panduan" title="Panduan Akses">
-            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+        <div class="lt-panel-header">
+          <div class="lt-quick-icons" aria-label="Pintasan cepat">
+            <a href="pm/" class="lt-icon-circle" aria-label="Web PM" title="Web PM">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+            </a>
+            <a href="/livemember" class="lt-icon-circle" aria-label="Live Member" title="Live Member IDN / Showroom">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"></path><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"></path><circle cx="12" cy="12" r="2"></circle><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"></path><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"></path></svg>
+            </a>
+            <a href="https://t.me/jkt48_galeryalcsta48" target="_blank" rel="noopener noreferrer" class="lt-icon-circle" aria-label="Grup Telegram" title="Grup Telegram">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+            </a>
+            <a href="https://www.tiktok.com/@galeryalcsta48ofc" target="_blank" rel="noopener noreferrer" class="lt-icon-circle" aria-label="TikTok Galery Alcsta48" title="TikTok @galeryalcsta48ofc">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"></path></svg>
+            </a>
+            <button type="button" id="btnOpenGuideIcon" class="lt-icon-circle" aria-label="Panduan" title="Panduan Akses">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            id="btnMobileToggleMenu"
+            class="mobile-sheet-toggle"
+            aria-expanded="true"
+            aria-controls="linktreeScrollWrap"
+          >
+            <span id="mobileToggleText">Sembunyikan Menu</span>
+            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
           </button>
         </div>
 
-        <nav class="lt-stack" id="linktreeStack" aria-label="Tautan utama Galery Alcsta48"></nav>
+        <div class="lt-scroll-wrap" id="linktreeScrollWrap">
+          <nav class="lt-stack" id="linktreeStack" aria-label="Tautan utama Galery Alcsta48"></nav>
+        </div>
       </section>
 
       <!-- STATE B: FLOATING CONVERSATION STREAM OVER THE LOBBY -->
@@ -230,9 +268,9 @@
         </button>
       </header>
       <ol class="guide-steps">
-        <li><strong>Interaksi Lobby:</strong> Sentuh Christy di layar untuk sapaan langsung, atau tulis pesan di kolom bawah untuk mengobrol.</li>
-        <li><strong>Daftar Akun Web PM:</strong> Buka bot <code>@BxKEurekaabot</code> lalu kirim <code>/regis</code> untuk membuat ID &amp; sandi.</li>
-        <li><strong>Order Paket PM:</strong> Kirim <code>/orderpm</code> di bot untuk pembayaran QRIS otomatis, lalu buka <strong>Web PM</strong>.</li>
+        <li><strong>Avatar Hemat Kuota:</strong> Klip Christy 720p H.264 otomatis tersimpan lokal di perangkatmu setelah 1x unduh, jadi tidak menguras kuota saat dibuka ulang.</li>
+        <li><strong>Daftar Akun Web PM:</strong> Buka menu <strong>Regis PM</strong> (<code>@BxKEurekaabot</code>) lalu kirim <code>/regis</code> untuk membuat ID &amp; sandi.</li>
+        <li><strong>Streaming &amp; Live Member:</strong> Pantau siaran IDN/Showroom secara real-time di <strong>Live Member</strong> atau tonton 1.700+ arsip di <strong>Streaming JKT48</strong>.</li>
       </ol>
       <footer class="dialog-foot">
         <a href="https://t.me/BxKEurekaabot?start=regis" target="_blank" rel="noopener noreferrer" class="dialog-cta">Buka @BxKEurekaabot ↗</a>
@@ -240,7 +278,7 @@
     </div>
   </dialog>
 
-  <script defer src="assets/christy-avatar.js?v=4.1"></script>
-  <script defer src="assets/hub.js?v=4.1"></script>
+  <script defer src="assets/christy-avatar.js?v=5.0"></script>
+  <script defer src="assets/hub.js?v=5.0"></script>
 </body>
 </html>

@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#04060a">
+  <title>Streaming JKT48 — Galery Alcsta48</title>
+  <meta name="description" content="Arsip 1.700+ replay IDN Live, Showroom, dan Theater Hub JKT48 — Galery Alcsta48.">
+  <link rel="icon" type="image/png" href="/pm/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #04060a;
+      --surface: rgba(14, 18, 28, 0.78);
+      --surface-hover: rgba(24, 30, 46, 0.92);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f4f6fb;
+      --muted: rgba(226, 232, 245, 0.68);
+      --crimson: #e04f3a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-block-size: 100dvh;
+      background:
+        radial-gradient(58% 48% at 20% 0%, rgba(224, 79, 58, 0.15), transparent 70%),
+        radial-gradient(50% 45% at 88% 12%, rgba(99, 102, 241, 0.12), transparent 68%),
+        var(--bg);
+      color: var(--text);
+      font-family: "DM Sans", system-ui, -apple-system, sans-serif;
+      line-height: 1.5;
+      padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: calc(0.75rem + env(safe-area-inset-top, 0px)) clamp(0.9rem, 3vw, 2rem) 0.75rem;
+      background: rgba(4, 6, 10, 0.82);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+    }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      min-block-size: 40px;
+      padding: 0.4rem 0.9rem;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    .back-link:hover { background: var(--surface-hover); }
+    .top-nav { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .container {
+      max-inline-size: 1140px;
+      margin: 0 auto;
+      padding: 1.25rem clamp(0.9rem, 3vw, 2rem);
+      display: grid;
+      gap: 1.2rem;
+    }
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.8rem;
+    }
+    .hero h1 {
+      margin: 0;
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: clamp(1.35rem, 3vw, 1.9rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .hero p { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.88rem; }
+    .count-badge {
+      padding: 0.42rem 0.9rem;
+      border-radius: 999px;
+      background: rgba(224, 79, 58, 0.16);
+      border: 1px solid rgba(224, 79, 58, 0.36);
+      color: #fca5a5;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .controls { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+    .search-input {
+      flex: 1;
+      min-inline-size: 210px;
+      min-block-size: 44px;
+      padding: 0.55rem 0.95rem;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .search-input:focus { border-color: rgba(255, 255, 255, 0.35); }
+    .chip {
+      min-block-size: 40px;
+      padding: 0.42rem 0.9rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip.is-active {
+      background: #f4f6fb;
+      color: #0b0e15;
+      border-color: #f4f6fb;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 0.85rem;
+    }
+    .card {
+      display: flex;
+      flex-direction: column;
+      border-radius: 16px;
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-align: start;
+      padding: 0;
+      cursor: pointer;
+      transition: transform 140ms ease, border-color 140ms ease;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+    .thumb-wrap {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      background: #0c101a;
+      overflow: hidden;
+    }
+    .thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .plat-tag {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      padding: 0.16rem 0.55rem;
+      border-radius: 999px;
+      background: rgba(4, 6, 10, 0.78);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 0.68rem;
+      font-weight: 700;
+    }
+    .card-body { padding: 0.78rem 0.88rem; display: grid; gap: 0.28rem; }
+    .card-title {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 0.86rem;
+      font-weight: 700;
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .card-meta { font-size: 0.74rem; color: var(--muted); }
+    .load-more-wrap { display: flex; justify-content: center; }
+    dialog.video-modal {
+      padding: 0;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 18px;
+      background: #0b0e15;
+      color: var(--text);
+      inline-size: min(94vw, 860px);
+    }
+    dialog.video-modal::backdrop {
+      background: rgba(0, 0, 0, 0.76);
+      backdrop-filter: blur(6px);
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.8rem 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-head h2 { margin: 0; font-size: 0.94rem; font-weight: 700; }
+    .modal-frame-wrap { aspect-ratio: 16 / 9; width: 100%; background: #000; }
+    .modal-frame-wrap iframe { width: 100%; height: 100%; border: 0; display: block; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="back-link">← Galery Alcsta48</a>
+    <nav class="top-nav" aria-label="Navigasi halaman">
+      <a href="/livemember" class="back-link">Live Member</a>
+      <a href="/pm/" class="back-link">Web PM</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <h1>Streaming JKT48</h1>
+        <p>Arsip replay pertunjukan, IDN Live, dan Showroom JKT48 dalam satu hub cepat.</p>
+      </div>
+      <span class="count-badge" id="catalogBadge">Memuat katalog...</span>
+    </section>
+
+    <section class="controls" aria-label="Cari dan filter arsip streaming">
+      <input type="search" id="searchInput" class="search-input" placeholder="Cari nama member atau judul show...">
+      <button type="button" class="chip is-active" data-plat="all">Semua</button>
+      <button type="button" class="chip" data-plat="IDN">IDN Live</button>
+      <button type="button" class="chip" data-plat="Showroom">Showroom</button>
+    </section>
+
+    <section class="grid" id="catalogGrid" aria-live="polite"></section>
+
+    <div class="load-more-wrap">
+      <button type="button" id="btnLoadMore" class="chip" hidden>Muat Lebih Banyak</button>
+    </div>
+  </main>
+
+  <dialog id="videoModal" class="video-modal" closedby="any">
+    <div class="modal-head">
+      <h2 id="modalTitle">Streaming Player</h2>
+      <button type="button" id="btnCloseModal" class="chip">Tutup ✕</button>
+    </div>
+    <div class="modal-frame-wrap" id="modalBody"></div>
+  </dialog>
+
+  <script>
+    let allItems = [];
+    let filteredItems = [];
+    let activePlat = "all";
+    let visibleCount = 36;
+
+    const grid = document.getElementById("catalogGrid");
+    const badge = document.getElementById("catalogBadge");
+    const searchInput = document.getElementById("searchInput");
+    const btnMore = document.getElementById("btnLoadMore");
+    const modal = document.getElementById("videoModal");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalBody = document.getElementById("modalBody");
+
+    function extractYoutubeId(item) {
+      const url = item.video_url || "";
+      const m = url.match(/(?:v=|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+      if (m) return m[1];
+      if (item.id && /^[A-Za-z0-9_-]{11}$/.test(item.id)) return item.id;
+      return null;
+    }
+
+    function openPlayer(item) {
+      modalTitle.textContent = item.title || item.member || "Streaming JKT48";
+      modalBody.textContent = "";
+      const ytId = extractYoutubeId(item);
+      if (ytId) {
+        const iframe = document.createElement("iframe");
+        iframe.src = `https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0`;
+        iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
+        iframe.allowFullscreen = true;
+        iframe.title = modalTitle.textContent;
+        modalBody.appendChild(iframe);
+        modal.showModal();
+      } else if (item.video_url) {
+        window.open(item.video_url, "_blank", "noopener,noreferrer");
+      }
+    }
+
+    function closePlayer() {
+      modalBody.textContent = "";
+      if (modal.open) modal.close();
+    }
+
+    function render() {
+      const q = (searchInput.value || "").trim().toLowerCase();
+      filteredItems = allItems.filter((it) => {
+        if (activePlat !== "all" && !(it.platform || "").toLowerCase().includes(activePlat.toLowerCase())) return false;
+        if (q) {
+          const hay = `${it.title || ""} ${it.member || ""} ${it.date || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      badge.textContent = `${filteredItems.length.toLocaleString("id-ID")} Video Tersedia`;
+      const slice = filteredItems.slice(0, visibleCount);
+      grid.textContent = "";
+
+      for (const it of slice) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "card";
+
+        const tw = document.createElement("div");
+        tw.className = "thumb-wrap";
+        const img = document.createElement("img");
+        img.src = it.thumb || "/pm/logo.png";
+        img.alt = it.title || "Thumbnail";
+        img.loading = "lazy";
+        img.onerror = () => { img.src = "/pm/logo.png"; };
+        const tag = document.createElement("span");
+        tag.className = "plat-tag";
+        tag.textContent = it.platform || "Replay";
+        tw.appendChild(img);
+        tw.appendChild(tag);
+
+        const body = document.createElement("div");
+        body.className = "card-body";
+        const title = document.createElement("div");
+        title.className = "card-title";
+        title.textContent = it.title || it.member || "Replay JKT48";
+        const meta = document.createElement("div");
+        meta.className = "card-meta";
+        meta.textContent = `${it.member || "JKT48"} • ${it.date || ""}`;
+        body.appendChild(title);
+        body.appendChild(meta);
+
+        btn.appendChild(tw);
+        btn.appendChild(body);
+        btn.addEventListener("click", () => openPlayer(it));
+        grid.appendChild(btn);
+      }
+
+      btnMore.hidden = visibleCount >= filteredItems.length;
+    }
+
+    document.querySelectorAll(".chip[data-plat]").forEach((c) => {
+      c.addEventListener("click", () => {
+        document.querySelectorAll(".chip[data-plat]").forEach((x) => x.classList.remove("is-active"));
+        c.classList.add("is-active");
+        activePlat = c.dataset.plat;
+        visibleCount = 36;
+        render();
+      });
+    });
+
+    searchInput.addEventListener("input", () => {
+      visibleCount = 36;
+      render();
+    });
+    btnMore.addEventListener("click", () => {
+      visibleCount += 36;
+      render();
+    });
+    document.getElementById("btnCloseModal").addEventListener("click", closePlayer);
+    modal.addEventListener("close", () => { modalBody.textContent = ""; });
+
+    fetch("/pm/mapped_replays.json")
+      .then((r) => r.json())
+      .then((data) => {
+        allItems = Array.isArray(data) ? data : [];
+        render();
+      })
+      .catch(() => {
+        badge.textContent = "Gagal memuat katalog";
+      });
+  </script>
+</body>
+</html>

@@ -1,58 +1,152 @@
-// Galery Alcsta48 — Full-Screen Character Lobby × Floating Linktree
-// Preserves all backend endpoints (/chat/stream, /chat, /tap, /health, /avatar/clips/*)
-// and double-buffer 35-clip ChristyAvatarController state machine.
+// Galery Alcsta48 v5.0 — 720p Local-Cached Lobby × 13-Item Dark Glassmorphism Linktree
+// Preserves all backend endpoints (/chat/stream, /chat, /tap, /health)
+// + Persistent local device media storage + exact 13-item ordered menu.
 
 const CHRISTY_API_BASE = "https://alcsta48-christy-avatar-chat.hf.space";
 const IS_DEBUG = new URLSearchParams(window.location.search).get("debug") === "1";
 
+/**
+ * Exact 13-item Linktree order required by user:
+ * 1. Web PM
+ * 2. Regis PM (bxeureka -> @BxKEurekaabot?start=regis)
+ * 3. AlcstaMall (added right below Regis PM)
+ * 4. Streaming JKT48 (/streaming)
+ * 5. Live Member (IDN / Showroom) (/livemember)
+ * 6. Alcsta48 (Game & Lainnya)
+ * 7. TikTok Galery Alcsta48
+ * 8. Grup Telegram
+ * 9. Channel Telegram
+ * 10. Rapsonyx (Film 3D Project)
+ * 11. Contact Partner / Business
+ * --- Divider: "Creator / Kontak Pribadi" ---
+ * 12. Telegram Pembuat
+ * 13. Instagram Pembuat
+ */
 const LINKTREE_GROUPS = [
   {
-    label: "Spotlight",
+    dividerLabel: null,
     items: [
       {
         id: "web-pm",
         spotlight: true,
-        iconType: "message",
-        title: "Web PM — Alcsta Privat Message",
+        iconType: "webpm",
+        accent: "crimson",
+        title: "Web PM",
         sub: "Arsip pesan, foto & video member",
         href: "pm/",
+        external: false,
+      },
+      {
+        id: "regis-pm",
+        iconType: "regis",
+        accent: "telegram",
+        title: "Regis PM",
+        sub: "Daftar akun Web PM via @BxKEurekaabot",
+        href: "https://t.me/BxKEurekaabot?start=regis",
+        external: true,
+      },
+      {
+        id: "alcstamall",
+        iconType: "mall",
+        accent: "emerald",
+        title: "AlcstaMall",
+        sub: "Top up digital & Pasar WTB",
+        href: "https://alcstamall.my.id",
+        external: true,
+      },
+      {
+        id: "streaming-jkt48",
+        iconType: "streaming",
+        accent: "rose",
+        title: "Streaming JKT48",
+        sub: "Theater Hub & arsip replay show",
+        href: "/streaming",
+        external: false,
+      },
+      {
+        id: "live-member",
+        iconType: "live",
+        accent: "live",
+        title: "Live Member (IDN / Showroom)",
+        sub: "Pantau & tonton siaran langsung member",
+        href: "/livemember",
+        external: false,
+      },
+      {
+        id: "alcsta48-game",
+        iconType: "game",
+        accent: "violet",
+        title: "Alcsta48 (Game & Lainnya)",
+        sub: "alcsta48.my.id",
+        href: "https://alcsta48.my.id",
+        external: true,
+      },
+      {
+        id: "tiktok-alcsta",
+        iconType: "tiktok",
+        accent: "tiktok",
+        title: "TikTok Galery Alcsta48",
+        sub: "@galeryalcsta48ofc",
+        href: "https://www.tiktok.com/@galeryalcsta48ofc",
+        external: true,
+      },
+      {
+        id: "grup-telegram",
+        iconType: "tg-group",
+        accent: "telegram",
+        title: "Grup Telegram",
+        sub: "@jkt48_galeryalcsta48",
+        href: "https://t.me/jkt48_galeryalcsta48",
+        external: true,
+      },
+      {
+        id: "channel-telegram",
+        iconType: "tg-channel",
+        accent: "telegram",
+        title: "Channel Telegram",
+        sub: "@jkt48_shirahosifanbase",
+        href: "https://t.me/jkt48_shirahosifanbase",
+        external: true,
+      },
+      {
+        id: "rapsonyx",
+        iconType: "film3d",
+        accent: "amber",
+        title: "Rapsonyx (Film 3D Project)",
+        sub: "rapsonyx.my.id",
+        href: "https://rapsonyx.my.id",
+        external: true,
+      },
+      {
+        id: "contact-business",
+        iconType: "mail",
+        accent: "gold",
+        title: "Contact Partner / Business",
+        sub: "galery.alcsta48ofc@gmail.com",
+        href: "mailto:galery.alcsta48ofc@gmail.com",
         external: false,
       },
     ],
   },
   {
-    label: "Layanan & Ekosistem",
+    dividerLabel: "Creator / Kontak Pribadi",
     items: [
       {
-        id: "order-pm",
-        iconType: "cart",
-        title: "Order & Langganan PM",
-        sub: "Paket QRIS otomatis via @BxKEurekaabot",
-        href: "https://t.me/BxKEurekaabot?start=orderpm",
+        id: "creator-telegram",
+        iconType: "telegram",
+        accent: "telegram",
+        title: "Telegram Pembuat",
+        sub: "@cexenon",
+        href: "https://t.me/cexenon",
         external: true,
       },
       {
-        id: "regis-pm",
-        iconType: "key",
-        title: "Daftar Akun Web PM",
-        sub: "Buat ID & sandi instan (/regis)",
-        href: "https://t.me/BxKEurekaabot?start=regis",
-        external: true,
-      },
-      {
-        id: "bot-alcsta",
-        iconType: "send",
-        title: "Bot Komunitas & Gacha",
-        sub: "Gacha member, biodata & info live",
-        href: "https://t.me/BxKEurekaabot",
-        external: true,
-      },
-      {
-        id: "alcstamall",
-        iconType: "bag",
-        title: "AlcstaMall Marketplace",
-        sub: "Top up digital & Pasar WTB",
-        href: "https://alcstamall.my.id",
+        id: "creator-instagram",
+        iconType: "instagram",
+        accent: "instagram",
+        title: "Instagram Pembuat",
+        sub: "@cexenon",
+        href: "https://www.instagram.com/cexenon",
         external: true,
       },
     ],
@@ -102,15 +196,15 @@ function showTapSpeech(text) {
   }, 5000);
 }
 
-function createIconSvg(type) {
+function createPlatformIcon(type) {
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");
-  svg.setAttribute("width", "16");
-  svg.setAttribute("height", "16");
+  svg.setAttribute("width", "17");
+  svg.setAttribute("height", "17");
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("fill", "none");
   svg.setAttribute("stroke", "currentColor");
-  svg.setAttribute("stroke-width", "2.1");
+  svg.setAttribute("stroke-width", "2");
   svg.setAttribute("stroke-linecap", "round");
   svg.setAttribute("stroke-linejoin", "round");
   svg.setAttribute("aria-hidden", "true");
@@ -121,23 +215,74 @@ function createIconSvg(type) {
     svg.appendChild(node);
   };
 
-  if (type === "message") {
-    add("path", { d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" });
-  } else if (type === "cart") {
-    add("circle", { cx: "9", cy: "21", r: "1" });
-    add("circle", { cx: "20", cy: "21", r: "1" });
-    add("path", { d: "M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" });
-  } else if (type === "key") {
-    add("circle", { cx: "7.5", cy: "15.5", r: "5.5" });
-    add("path", { d: "M21 2l-9.6 9.6" });
-    add("path", { d: "M15.5 7.5l3 3L22 7l-3-3" });
-  } else if (type === "send") {
-    add("line", { x1: "22", y1: "2", x2: "11", y2: "13" });
-    add("polygon", { points: "22 2 15 22 11 13 2 9 22 2" });
-  } else {
-    add("path", { d: "M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" });
-    add("line", { x1: "3", y1: "6", x2: "21", y2: "6" });
-    add("path", { d: "M16 10a4 4 0 0 1-8 0" });
+  switch (type) {
+    case "webpm":
+      add("path", { d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" });
+      add("path", { d: "M8 10h8" });
+      add("path", { d: "M8 13.5h5" });
+      break;
+    case "regis":
+      add("circle", { cx: "7.5", cy: "15.5", r: "5.5" });
+      add("path", { d: "M21 2l-9.6 9.6" });
+      add("path", { d: "M15.5 7.5l3 3L22 7l-3-3" });
+      break;
+    case "mall":
+      add("path", { d: "M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" });
+      add("line", { x1: "3", y1: "6", x2: "21", y2: "6" });
+      add("path", { d: "M16 10a4 4 0 0 1-8 0" });
+      break;
+    case "streaming":
+      add("rect", { x: "2", y: "4", width: "20", height: "14", rx: "2.5" });
+      add("polygon", { points: "10 8.5 15.5 11 10 13.5 10 8.5", fill: "currentColor" });
+      add("line", { x1: "8", y1: "21", x2: "16", y2: "21" });
+      add("line", { x1: "12", y1: "18", x2: "12", y2: "21" });
+      break;
+    case "live":
+      add("path", { d: "M4.9 19.1C1 15.2 1 8.8 4.9 4.9" });
+      add("path", { d: "M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5" });
+      add("circle", { cx: "12", cy: "12", r: "2", fill: "currentColor" });
+      add("path", { d: "M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5" });
+      add("path", { d: "M19.1 4.9C23 8.8 23 15.1 19.1 19" });
+      break;
+    case "game":
+      add("rect", { x: "2", y: "6", width: "20", height: "12", rx: "4" });
+      add("line", { x1: "6", y1: "12", x2: "10", y2: "12" });
+      add("line", { x1: "8", y1: "10", x2: "8", y2: "14" });
+      add("circle", { cx: "15.5", cy: "13", r: "0.9", fill: "currentColor" });
+      add("circle", { cx: "17.5", cy: "11", r: "0.9", fill: "currentColor" });
+      break;
+    case "tiktok":
+      add("path", { d: "M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5" });
+      break;
+    case "tg-group":
+      add("path", { d: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" });
+      add("circle", { cx: "9", cy: "7", r: "4" });
+      add("path", { d: "M23 21v-2a4 4 0 0 0-3-3.87" });
+      add("path", { d: "M16 3.13a4 4 0 0 1 0 7.75" });
+      break;
+    case "tg-channel":
+      add("path", { d: "M3 11l18-5v12L3 14v-3z" });
+      add("path", { d: "M11.6 16.8a3 3 0 1 1-5.8-1.6" });
+      break;
+    case "film3d":
+      add("path", { d: "M12 2l8.5 5v10L12 22l-8.5-5V7L12 2z" });
+      add("polyline", { points: "3.5 7 12 12 20.5 7" });
+      add("line", { x1: "12", y1: "12", x2: "12", y2: "22" });
+      break;
+    case "mail":
+      add("rect", { x: "2", y: "4", width: "20", height: "16", rx: "2.5" });
+      add("polyline", { points: "22 6 12 13 2 6" });
+      break;
+    case "instagram":
+      add("rect", { x: "2.5", y: "2.5", width: "19", height: "19", rx: "5" });
+      add("circle", { cx: "12", cy: "12", r: "4.2" });
+      add("circle", { cx: "17.5", cy: "6.5", r: "0.9", fill: "currentColor" });
+      break;
+    case "telegram":
+    default:
+      add("line", { x1: "22", y1: "2", x2: "11", y2: "13" });
+      add("polygon", { points: "22 2 15 22 11 13 2 9 22 2" });
+      break;
   }
   return svg;
 }
@@ -150,11 +295,21 @@ function renderLinktreeAndDrawer() {
   if (drawerList) drawerList.textContent = "";
 
   for (const group of LINKTREE_GROUPS) {
-    if (stack && group.label) {
-      const lbl = document.createElement("p");
-      lbl.className = "lt-section-label";
-      lbl.textContent = group.label;
-      stack.appendChild(lbl);
+    if (stack && group.dividerLabel) {
+      const divider = document.createElement("div");
+      divider.className = "lt-divider";
+      divider.setAttribute("role", "separator");
+      const span = document.createElement("span");
+      span.textContent = group.dividerLabel;
+      divider.appendChild(span);
+      stack.appendChild(divider);
+    }
+
+    if (drawerList && group.dividerLabel) {
+      const liDiv = document.createElement("li");
+      liDiv.className = "drawer-sub-divider";
+      liDiv.textContent = group.dividerLabel;
+      drawerList.appendChild(liDiv);
     }
 
     for (const item of group.items) {
@@ -168,8 +323,8 @@ function renderLinktreeAndDrawer() {
         }
 
         const ico = document.createElement("span");
-        ico.className = "lt-btn-ico";
-        ico.appendChild(createIconSvg(item.iconType));
+        ico.className = `lt-btn-ico accent-${item.accent || "default"}`;
+        ico.appendChild(createPlatformIcon(item.iconType));
 
         const center = document.createElement("span");
         center.className = "lt-btn-center";
@@ -188,7 +343,7 @@ function renderLinktreeAndDrawer() {
         const arrow = document.createElement("span");
         arrow.className = "lt-btn-arrow";
         arrow.setAttribute("aria-hidden", "true");
-        arrow.textContent = "↗";
+        arrow.textContent = item.external ? "↗" : "›";
 
         a.appendChild(ico);
         a.appendChild(center);
@@ -209,7 +364,7 @@ function renderLinktreeAndDrawer() {
         label.textContent = item.title;
         const ext = document.createElement("span");
         ext.setAttribute("aria-hidden", "true");
-        ext.textContent = "↗";
+        ext.textContent = item.external ? "↗" : "›";
         da.appendChild(label);
         da.appendChild(ext);
         li.appendChild(da);
@@ -241,6 +396,19 @@ function setLobbyMode(mode) {
     tabChat.classList.toggle("is-active", isChat);
     tabChat.setAttribute("aria-selected", isChat ? "true" : "false");
   }
+}
+
+function setupMobileMenuToggle() {
+  const btn = document.getElementById("btnMobileToggleMenu");
+  const label = document.getElementById("mobileToggleText");
+  const dock = document.getElementById("floatingDock");
+  if (!btn || !label || !dock) return;
+
+  btn.addEventListener("click", () => {
+    const collapsed = dock.classList.toggle("is-menu-collapsed");
+    btn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    label.textContent = collapsed ? "Tampilkan Menu (13)" : "Sembunyikan Menu";
+  });
 }
 
 function setupDrawer() {
@@ -329,11 +497,16 @@ async function checkBackendHealth(attempt = 0) {
   } catch {
     if (chip) chip.classList.remove("is-online");
     if (text) text.textContent = "Standby";
-    // Auto-retry if Space was waking up from sleep or rebuilding
     if (attempt < 6) {
       window.setTimeout(() => checkBackendHealth(attempt + 1), 10000);
     }
   }
+}
+
+function formatBytes(bytes) {
+  if (!bytes || bytes < 1024) return "0 KB";
+  if (bytes < 1048576) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / 1048576).toFixed(1)} MB`;
 }
 
 function setupLobbyChat(closeDrawerFn) {
@@ -404,6 +577,8 @@ function setupLobbyChat(closeDrawerFn) {
     return { article, textEl: p, typingEl: typing, debugEl };
   }
 
+  let refreshVaultUi = () => {};
+
   async function triggerInstantTap() {
     try {
       const data = await avatar.tap();
@@ -421,6 +596,8 @@ function setupLobbyChat(closeDrawerFn) {
   const avatar = new window.ChristyAvatarController(avatarBox, {
     apiBase: CHRISTY_API_BASE,
     cdnBase: `${CHRISTY_API_BASE}/avatar`,
+    localClipsBase: "assets/avatar-720p",
+    localPosterUrl: "assets/avatar-720p/poster-720p.jpg",
     fallbackPoster: "pm/skin/ANGELINA_CHRISTY_LEGEND.jpg",
     objectPosition: "center 16%",
     onStateChange: (st, clip) => {
@@ -429,7 +606,67 @@ function setupLobbyChat(closeDrawerFn) {
       updateDebugPill();
     },
     onTap: triggerInstantTap,
+    onCacheUpdate: () => refreshVaultUi(),
   });
+
+  // Wire up Local Device Video Vault controls in sidebar Drawer
+  const vaultBadge = document.getElementById("vaultCountBadge");
+  const vaultText = document.getElementById("vaultStatusText");
+  const vaultFill = document.getElementById("vaultProgressFill");
+  const btnCacheAll = document.getElementById("btnCacheAllVideos");
+  const btnClearCache = document.getElementById("btnClearVideoCache");
+
+  refreshVaultUi = async () => {
+    try {
+      const stats = await avatar.getCacheStats();
+      const pct = Math.min(100, Math.round((stats.cachedCount / Math.max(1, stats.totalCount)) * 100));
+      if (vaultBadge) vaultBadge.textContent = `${stats.cachedCount}/${stats.totalCount}`;
+      if (vaultFill) vaultFill.style.width = `${pct}%`;
+      if (vaultText) {
+        if (stats.cachedCount >= stats.totalCount) {
+          vaultText.textContent = `100% tersimpan lokal di HP (${formatBytes(stats.totalBytes)}) — 0 KB kuota saat diputar!`;
+        } else {
+          vaultText.textContent = `${stats.cachedCount} klip tersimpan lokal (${formatBytes(stats.totalBytes)}). Sekali unduh, hemat kuota selamanya.`;
+        }
+      }
+      if (btnCacheAll && !btnCacheAll.dataset.busy) {
+        btnCacheAll.disabled = stats.cachedCount >= stats.totalCount;
+        btnCacheAll.textContent = stats.cachedCount >= stats.totalCount ? "Sudah Tersimpan Lokal ✓" : "Simpan Semua Offline";
+      }
+    } catch {
+      // Ignore storage estimate failure
+    }
+  };
+
+  if (btnCacheAll) {
+    btnCacheAll.addEventListener("click", async () => {
+      btnCacheAll.dataset.busy = "1";
+      btnCacheAll.disabled = true;
+      try {
+        await avatar.cacheAllClips((done, total) => {
+          btnCacheAll.textContent = `Menyimpan ${done}/${total}...`;
+          if (vaultBadge) vaultBadge.textContent = `${done}/${total}`;
+          if (vaultFill) vaultFill.style.width = `${Math.round((done / total) * 100)}%`;
+        });
+        showToast("Semua 35 klip 720p tersimpan lokal di perangkat!");
+      } catch {
+        showToast("Sebagian klip gagal diunduh, coba lagi nanti.");
+      } finally {
+        delete btnCacheAll.dataset.busy;
+        refreshVaultUi();
+      }
+    });
+  }
+
+  if (btnClearCache) {
+    btnClearCache.addEventListener("click", async () => {
+      await avatar.clearLocalCache();
+      refreshVaultUi();
+      showToast("Cache video lokal dibersihkan");
+    });
+  }
+
+  refreshVaultUi();
 
   avatarBox.addEventListener("keydown", (ev) => {
     if (ev.key === "Enter" || ev.key === " ") {
@@ -510,7 +747,7 @@ function setupLobbyChat(closeDrawerFn) {
     messagesEl.textContent = "";
     const tapSpeech = document.getElementById("tapSpeech");
     if (tapSpeech) tapSpeech.hidden = true;
-    avatar.setState("idle");
+    avatar.setState("idle", { urgent: true });
     if (returnToLobby) {
       setLobbyMode("lobby");
     } else {
@@ -644,12 +881,22 @@ function setupActionsAndDialogs(closeDrawerFn) {
   }
 }
 
+function registerOfflineServiceWorker() {
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    });
+  }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   const { closeDrawer } = setupDrawer();
   renderLinktreeAndDrawer();
+  setupMobileMenuToggle();
   setupLobbyChat(closeDrawer);
   setupActionsAndDialogs(closeDrawer);
   setLobbyMode("lobby");
   checkBackendHealth();
   updateDebugPill();
+  registerOfflineServiceWorker();
 });
