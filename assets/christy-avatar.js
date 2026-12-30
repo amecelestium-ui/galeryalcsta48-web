@@ -1,7 +1,10 @@
 /**
- * ChristyAvatarController — Zero-Flicker Dual-Video 35-Clip 4K UHD Avatar Controller
- * Supports full-screen lobby stage framing, SSE streaming (/chat/stream), instant LLM-bypass (/tap),
- * standard (/chat), MP4 fallback, reduced-motion respect, and seamless 4K anchor poster.
+ * ChristyAvatarController — Anti-Blink & Anti-Ghosting Dual-Video 35-Clip 4K UHD Controller
+ * - Solid underlay crossfade: oldVid stays opacity:1 (z:1) while newVid fades 0->1 (z:2, 110ms)
+ *   ONLY AFTER newVid.play() + requestVideoFrameCallback / currentTime > 0 confirms a real rendered frame.
+ * - After 140ms solid cover, oldVid pauses and resets to opacity:0, z:0; newVid drops to z:1.
+ * - isTransitioning lock + pending state queue + >=800ms cooldown on tap & listening to prevent double-ghosting.
+ * - Identical inset:0, 100%x100%, object-fit:cover geometry across poster <img>, vidA, and vidB.
  */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) {
@@ -12,6 +15,11 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   const DEFAULT_CDN_BASE =
     "https://alcsta48-christy-avatar-chat.hf.space/avatar";
+
+  const FADE_DURATION_MS = 110; // Fast 100-120ms crossfade prevents double-head ghosting
+  const CLEANUP_DELAY_MS = 140; // Solidly covered before pausing & hiding oldVid
+  const TAP_COOLDOWN_MS = 800;
+  const LISTENING_COOLDOWN_MS = 800;
 
   const STATE_CLIPS = {
     idle: [
@@ -68,6 +76,66 @@
     return pool[Math.floor(Math.random() * pool.length)];
   }
 
+  function applyIdenticalLayerStyle(el, objectPosition, zIndex, opacity) {
+    el.classList.add("avatar-layer-media");
+    Object.assign(el.style, {
+      position: "absolute",
+      inset: "0",
+      width: "100%",
+      height: "100%",
+      display: "block",
+      margin: "0",
+      padding: "0",
+      border: "0",
+      transform: "none",
+      objectFit: "cover",
+      objectPosition: objectPosition,
+      zIndex: String(zIndex),
+      opacity: String(opacity),
+      pointerEvents: "none",
+      willChange: "opacity",
+    });
+  }
+
+  async function waitForRenderedFrame(video) {
+    try {
+      await video.play();
+    } catch {
+      // Ignore autoplay promise rejection if muted/blocked; proceed safely
+    }
+
+    if (typeof video.requestVideoFrameCallback === "function") {
+      await new Promise((resolve) => {
+        let done = false;
+        const finish = () => {
+          if (!done) {
+            done = true;
+            resolve();
+          }
+        };
+        const guard = setTimeout(finish, 220);
+        video.requestVideoFrameCallback(() => {
+          clearTimeout(guard);
+          finish();
+        });
+      });
+      return;
+    }
+
+    // Fallback when requestVideoFrameCallback is unavailable: wait until currentTime > 0
+    await new Promise((resolve) => {
+      const startedAt = performance.now();
+      const poll = () => {
+        if (video.currentTime > 0 || performance.now() - startedAt > 220) {
+          resolve();
+        } else {
+          requestAnimationFrame(poll);
+        }
+      };
+      requestAnimationFrame(poll);
+    });
+  }
+
   class ChristyAvatarController {
     constructor(container, opts = {}) {
       this.container = container;
@@ -85,6 +153,16 @@
       this.state = "idle";
       this.currentClip = null;
       this.activeIdx = 0;
+      this._hasActiveVideo = false;
+      this.isTransitioning = false;
+      this._pendingPlay = null;
+      this._playToken = 0;
+      this._cleanupTimer = null;
+
+      this._lastTapAt = 0;
+      this._lastTapApiAt = 0;
+      this._lastListeningAt = 0;
+
       this.boredTimer = null;
       this.afkTimer = null;
       this.yapStopTimer = null;
@@ -117,7 +195,7 @@
       this.container.style.overflow = "hidden";
       this.container.textContent = "";
 
-      // Seamless 4K anchor backdrop behind the dual video buffers (zero black flash before first video frame)
+      // Poster <img> at z-index:0 with 100% identical geometry to vidA & vidB
       const bg = document.createElement("img");
       bg.src = this.posterUrl();
       bg.alt = "Angelina Christy";
@@ -130,20 +208,14 @@
           bg.src = this.fallbackPoster;
         }
       };
-      Object.assign(bg.style, {
-        position: "absolute",
-        inset: "0",
-        width: "100%",
-        height: "100%",
-        objectFit: "cover",
-        objectPosition: this.objectPosition,
-        opacity: "1",
-        pointerEvents: "none",
-      });
+      applyIdenticalLayerStyle(bg, this.objectPosition, 0, 1);
       this.container.appendChild(bg);
+      this.posterEl = bg;
 
-      this.videos = [0, 1].map(() => {
+      // vidA & vidB double buffers with 100% identical dimensions, inset:0, and object-fit:cover
+      this.videos = [0, 1].map((idx) => {
         const v = document.createElement("video");
+        v.dataset.buffer = idx === 0 ? "vidA" : "vidB";
         v.muted = true;
         v.playsInline = true;
         v.width = 1080;
@@ -151,24 +223,16 @@
         v.setAttribute("playsinline", "");
         v.setAttribute("muted", "");
         v.preload = this.reducedMotion ? "none" : "auto";
-        v.poster = this.posterUrl();
-        Object.assign(v.style, {
-          position: "absolute",
-          inset: "0",
-          width: "100%",
-          height: "100%",
-          objectFit: "cover",
-          objectPosition: this.objectPosition,
-          opacity: "0",
-          transition: "opacity 180ms ease-out",
-          pointerEvents: "none",
-        });
+        applyIdenticalLayerStyle(v, this.objectPosition, 0, 0);
         this.container.appendChild(v);
         return v;
       });
 
       this.container.style.cursor = "pointer";
       this.container.addEventListener("click", () => {
+        const now = Date.now();
+        if (now - this._lastTapAt < TAP_COOLDOWN_MS) return;
+        this._lastTapAt = now;
         this._resetInactivityTimers();
         if (this.onTap) {
           this.onTap();
@@ -187,58 +251,133 @@
       });
     }
 
+    _flushPending() {
+      if (!this._pendingPlay) return;
+      const next = this._pendingPlay;
+      this._pendingPlay = null;
+      this._playClip(next.clipId, { loop: next.loop, onEnded: next.onEnded });
+    }
+
     _playClip(clipId, { loop = false, onEnded = null } = {}) {
-      this.currentClip = clipId;
       if (this.reducedMotion || this.mediaUnavailable) {
+        this.currentClip = clipId;
         if (!loop && onEnded) {
           setTimeout(onEnded, 1800);
         }
         return;
       }
 
-      const nextIdx = 1 - this.activeIdx;
-      const curV = this.videos[this.activeIdx];
-      const nxtV = this.videos[nextIdx];
+      // Queue latest target if currently mid-transition (anti-ghosting lock)
+      if (this.isTransitioning) {
+        this._pendingPlay = { clipId, loop, onEnded };
+        return;
+      }
 
-      nxtV.loop = loop;
-      nxtV.onended = null;
+      // Avoid pointless reload/fade if the exact same clip is already live on screen
+      if (this._hasActiveVideo && this.currentClip === clipId) {
+        const curVid = this.videos[this.activeIdx];
+        curVid.loop = loop;
+        curVid.onended = !loop && onEnded ? () => onEnded() : null;
+        if (curVid.paused) curVid.play().catch(() => {});
+        return;
+      }
+
+      this.isTransitioning = true;
+      const token = ++this._playToken;
+      const oldIdx = this.activeIdx;
+      const newIdx = 1 - oldIdx;
+      const oldVid = this.videos[oldIdx];
+      const newVid = this.videos[newIdx];
+
+      // Step A: Keep oldVid SOLID at opacity:1 on z-index:1 (NEVER drop oldVid opacity simultaneously!)
+      if (this._hasActiveVideo) {
+        oldVid.style.transition = "none";
+        oldVid.style.zIndex = "1";
+        oldVid.style.opacity = "1";
+      }
+
+      // Step B: Place newVid ON TOP (z-index:2) hidden at opacity:0 before loading
+      newVid.pause();
+      newVid.onended = null;
+      newVid.onloadeddata = null;
+      newVid.oncanplay = null;
+      newVid.onerror = null;
+      newVid.loop = loop;
+      newVid.style.transition = "none";
+      newVid.style.zIndex = "2";
+      newVid.style.opacity = "0";
+
       let triedMp4 = false;
-      nxtV.onerror = () => {
-        if (!triedMp4 && nxtV.src.endsWith(".webm")) {
+      let startedSwap = false;
+
+      const abortTransition = () => {
+        if (token !== this._playToken) return;
+        this.isTransitioning = false;
+        this._flushPending();
+      };
+
+      const performSolidSwap = async () => {
+        if (startedSwap || token !== this._playToken) return;
+        startedSwap = true;
+        newVid.oncanplay = null;
+        newVid.onloadeddata = null;
+
+        // Step C: Wait until newVid genuinely renders a frame (play + rVFC or currentTime > 0)
+        await waitForRenderedFrame(newVid);
+        if (token !== this._playToken) return;
+
+        // Step D: Fast 110ms fade-in of newVid ON TOP of solid oldVid
+        void newVid.offsetWidth; // Force style commit at opacity:0 before animating
+        newVid.style.transition = `opacity ${FADE_DURATION_MS}ms ease-out`;
+        newVid.style.opacity = "1";
+        this.currentClip = clipId;
+
+        if (!loop && onEnded) {
+          newVid.onended = () => {
+            if (this.activeIdx === newIdx) onEnded();
+          };
+        }
+
+        // Step E: After 140ms (newVid is 100% solid opaque), pause & reset oldVid
+        clearTimeout(this._cleanupTimer);
+        this._cleanupTimer = setTimeout(() => {
+          if (token !== this._playToken) return;
+          oldVid.pause();
+          oldVid.onended = null;
+          oldVid.style.transition = "none";
+          oldVid.style.opacity = "0";
+          oldVid.style.zIndex = "0";
+
+          newVid.style.transition = "none";
+          newVid.style.zIndex = "1";
+          newVid.style.opacity = "1";
+
+          this.activeIdx = newIdx;
+          this._hasActiveVideo = true;
+          this.isTransitioning = false;
+          this._flushPending();
+        }, CLEANUP_DELAY_MS);
+      };
+
+      newVid.onerror = () => {
+        if (token !== this._playToken) return;
+        if (!triedMp4 && newVid.src.endsWith(".webm")) {
           triedMp4 = true;
-          nxtV.src = this.clipUrl(clipId, true);
-          nxtV.load();
-          nxtV.play().catch(() => {});
+          newVid.src = this.clipUrl(clipId, true);
+          newVid.load();
           return;
         }
         this.mediaUnavailable = true;
-        nxtV.style.opacity = "0";
-        curV.style.opacity = "0";
+        newVid.style.opacity = "0";
+        newVid.style.zIndex = "0";
         if (this.onMediaError) this.onMediaError(clipId);
+        abortTransition();
       };
 
-      const startSwap = () => {
-        nxtV.oncanplay = null;
-        nxtV.play().catch(() => {});
-        nxtV.style.opacity = "1";
-        curV.style.opacity = "0";
-        setTimeout(() => {
-          if (this.activeIdx === nextIdx) {
-            curV.pause();
-          }
-        }, 200);
-        this.activeIdx = nextIdx;
-      };
-
-      if (!loop && onEnded) {
-        nxtV.onended = () => {
-          if (this.activeIdx === nextIdx) onEnded();
-        };
-      }
-
-      nxtV.oncanplay = startSwap;
-      nxtV.src = this.clipUrl(clipId);
-      nxtV.load();
+      newVid.onloadeddata = performSolidSwap;
+      newVid.oncanplay = performSolidSwap;
+      newVid.src = this.clipUrl(clipId);
+      newVid.load();
     }
 
     _clearTimers() {
@@ -265,6 +404,16 @@
 
     setState(newState) {
       if (!STATE_CLIPS[newState]) return;
+
+      // Enforce 800ms cooldown for listening transitions to stop rapid typing thrash
+      if (newState === "listening") {
+        const now = Date.now();
+        if (this.state === "listening" || now - this._lastListeningAt < LISTENING_COOLDOWN_MS) {
+          return;
+        }
+        this._lastListeningAt = now;
+      }
+
       this.state = newState;
 
       if (newState === "idle") {
@@ -309,6 +458,7 @@
       if (isTyping && this.state !== "listening") {
         this.setState("listening");
       } else if (!isTyping && this.state === "listening") {
+        if (Date.now() - this._lastListeningAt < LISTENING_COOLDOWN_MS) return;
         this.setState("idle");
       }
     }
@@ -339,6 +489,9 @@
     }
 
     async tap(note = "") {
+      const now = Date.now();
+      if (now - this._lastTapApiAt < TAP_COOLDOWN_MS) return null;
+      this._lastTapApiAt = now;
       const r = await fetch(`${this.apiBase}/tap`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
