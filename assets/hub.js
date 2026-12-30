@@ -407,6 +407,7 @@ function setupLobbyChat(closeDrawerFn) {
   async function triggerInstantTap() {
     try {
       const data = await avatar.tap();
+      if (!data) return;
       showTapSpeech(data.reply);
       debugState.latencyMs = data.latency_ms;
       debugState.tps = null;
