@@ -1,64 +1,61 @@
-// Galery Alcsta48 — Minimalist "Gemini x Linktree" Frontend
-// Preserves all live backend endpoints (/chat/stream, /chat, /tap, /health, /avatar/clips/*)
-// and double-buffered 35-clip ChristyAvatarController state machine.
+// Galery Alcsta48 — Full-Screen Character Lobby × Floating Linktree
+// Preserves all backend endpoints (/chat/stream, /chat, /tap, /health, /avatar/clips/*)
+// and double-buffer 35-clip ChristyAvatarController state machine.
 
 const CHRISTY_API_BASE = "https://alcsta48-christy-avatar-chat.hf.space";
 const IS_DEBUG = new URLSearchParams(window.location.search).get("debug") === "1";
 
-// Real project links only (zero invented URLs)
-const LINKTREE_ITEMS = [
+const LINKTREE_GROUPS = [
   {
-    id: "web-pm",
-    icon: "💬",
-    title: "Web PM",
-    desc: "Arsip pesan & media",
-    href: "pm/",
-    external: false,
-    inHomeGrid: true,
+    label: "Spotlight",
+    items: [
+      {
+        id: "web-pm",
+        spotlight: true,
+        iconType: "message",
+        title: "Web PM — Alcsta Privat Message",
+        sub: "Arsip pesan, foto & video member",
+        href: "pm/",
+        external: false,
+      },
+    ],
   },
   {
-    id: "bot-alcsta",
-    icon: "⚡",
-    title: "Bot Alcsta",
-    desc: "Gacha, biodata & live",
-    href: "https://t.me/BxKEurekaabot",
-    external: true,
-    inHomeGrid: true,
-  },
-  {
-    id: "order-pm",
-    icon: "🛒",
-    title: "Order PM",
-    desc: "Langganan paket via QRIS",
-    href: "https://t.me/BxKEurekaabot?start=orderpm",
-    external: true,
-    inHomeGrid: true,
-  },
-  {
-    id: "regis-pm",
-    icon: "🔐",
-    title: "Daftar Akun",
-    desc: "Buat ID Web PM instan",
-    href: "https://t.me/BxKEurekaabot?start=regis",
-    external: true,
-    inHomeGrid: true,
-  },
-  {
-    id: "alcstamall",
-    icon: "🛍️",
-    title: "AlcstaMall",
-    desc: "Top up & Pasar WTB",
-    href: "https://alcstamall.my.id",
-    external: true,
-    inHomeGrid: true,
-  },
-  {
-    id: "portal-menu",
-    icon: "☰",
-    title: "Portal Menu",
-    desc: "Semua tautan & panduan",
-    action: "open-drawer",
-    inHomeGrid: true,
+    label: "Layanan & Ekosistem",
+    items: [
+      {
+        id: "order-pm",
+        iconType: "cart",
+        title: "Order & Langganan PM",
+        sub: "Paket QRIS otomatis via @BxKEurekaabot",
+        href: "https://t.me/BxKEurekaabot?start=orderpm",
+        external: true,
+      },
+      {
+        id: "regis-pm",
+        iconType: "key",
+        title: "Daftar Akun Web PM",
+        sub: "Buat ID & sandi instan (/regis)",
+        href: "https://t.me/BxKEurekaabot?start=regis",
+        external: true,
+      },
+      {
+        id: "bot-alcsta",
+        iconType: "send",
+        title: "Bot Komunitas & Gacha",
+        sub: "Gacha member, biodata & info live",
+        href: "https://t.me/BxKEurekaabot",
+        external: true,
+      },
+      {
+        id: "alcstamall",
+        iconType: "bag",
+        title: "AlcstaMall Marketplace",
+        sub: "Top up digital & Pasar WTB",
+        href: "https://alcstamall.my.id",
+        external: true,
+      },
+    ],
   },
 ];
 
@@ -94,113 +91,155 @@ function showToast(msg) {
   }, 2400);
 }
 
-function showTapMicroBubble(text) {
-  const bubble = document.getElementById("tapMicroBubble");
-  if (!bubble) return;
-  bubble.textContent = text;
-  bubble.hidden = false;
-  window.clearTimeout(window.__tapBubbleTimer);
-  window.__tapBubbleTimer = window.setTimeout(() => {
-    bubble.hidden = true;
-  }, 4200);
+function showTapSpeech(text) {
+  const el = document.getElementById("tapSpeech");
+  if (!el) return;
+  el.textContent = text;
+  el.hidden = false;
+  window.clearTimeout(window.__tapSpeechTimer);
+  window.__tapSpeechTimer = window.setTimeout(() => {
+    el.hidden = true;
+  }, 5000);
 }
 
-function triggerAvatarRipple() {
-  const shell = document.getElementById("avatarRingShell");
-  if (!shell) return;
-  shell.classList.remove("is-tapped");
-  // Force reflow so consecutive taps replay ripple smoothly
-  void shell.offsetWidth;
-  shell.classList.add("is-tapped");
+function createIconSvg(type) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("width", "16");
+  svg.setAttribute("height", "16");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "2.1");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+
+  const add = (tag, attrs) => {
+    const node = document.createElementNS(ns, tag);
+    Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
+    svg.appendChild(node);
+  };
+
+  if (type === "message") {
+    add("path", { d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" });
+  } else if (type === "cart") {
+    add("circle", { cx: "9", cy: "21", r: "1" });
+    add("circle", { cx: "20", cy: "21", r: "1" });
+    add("path", { d: "M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" });
+  } else if (type === "key") {
+    add("circle", { cx: "7.5", cy: "15.5", r: "5.5" });
+    add("path", { d: "M21 2l-9.6 9.6" });
+    add("path", { d: "M15.5 7.5l3 3L22 7l-3-3" });
+  } else if (type === "send") {
+    add("line", { x1: "22", y1: "2", x2: "11", y2: "13" });
+    add("polygon", { points: "22 2 15 22 11 13 2 9 22 2" });
+  } else {
+    add("path", { d: "M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" });
+    add("line", { x1: "3", y1: "6", x2: "21", y2: "6" });
+    add("path", { d: "M16 10a4 4 0 0 1-8 0" });
+  }
+  return svg;
 }
 
-function renderLinktreeAndDrawer(openDrawerFn) {
-  const grid = document.getElementById("linktreeGrid");
+function renderLinktreeAndDrawer() {
+  const stack = document.getElementById("linktreeStack");
   const drawerList = document.getElementById("drawerLinksList");
 
-  if (grid) {
-    grid.textContent = "";
-    for (const item of LINKTREE_ITEMS) {
-      if (!item.inHomeGrid) continue;
-      const isAction = Boolean(item.action);
-      const el = document.createElement(isAction ? "button" : "a");
-      el.className = "lt-card";
-      if (isAction) {
-        el.type = "button";
-        el.addEventListener("click", () => {
-          if (item.action === "open-drawer") openDrawerFn();
-        });
-      } else {
-        el.href = item.href;
+  if (stack) stack.textContent = "";
+  if (drawerList) drawerList.textContent = "";
+
+  for (const group of LINKTREE_GROUPS) {
+    if (stack && group.label) {
+      const lbl = document.createElement("p");
+      lbl.className = "lt-section-label";
+      lbl.textContent = group.label;
+      stack.appendChild(lbl);
+    }
+
+    for (const item of group.items) {
+      if (stack) {
+        const a = document.createElement("a");
+        a.className = "lt-btn" + (item.spotlight ? " is-spotlight" : "");
+        a.href = item.href;
         if (item.external) {
-          el.target = "_blank";
-          el.rel = "noopener noreferrer";
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
         }
+
+        const ico = document.createElement("span");
+        ico.className = "lt-btn-ico";
+        ico.appendChild(createIconSvg(item.iconType));
+
+        const center = document.createElement("span");
+        center.className = "lt-btn-center";
+
+        const t = document.createElement("span");
+        t.className = "lt-btn-title";
+        t.textContent = item.title;
+
+        const s = document.createElement("span");
+        s.className = "lt-btn-sub";
+        s.textContent = item.sub;
+
+        center.appendChild(t);
+        center.appendChild(s);
+
+        const arrow = document.createElement("span");
+        arrow.className = "lt-btn-arrow";
+        arrow.setAttribute("aria-hidden", "true");
+        arrow.textContent = "↗";
+
+        a.appendChild(ico);
+        a.appendChild(center);
+        a.appendChild(arrow);
+        stack.appendChild(a);
       }
 
-      const icon = document.createElement("span");
-      icon.className = "lt-icon";
-      icon.setAttribute("aria-hidden", "true");
-      icon.textContent = item.icon;
-
-      const textWrap = document.createElement("span");
-      textWrap.className = "lt-text";
-
-      const title = document.createElement("span");
-      title.className = "lt-title";
-      title.textContent = item.title;
-
-      const desc = document.createElement("span");
-      desc.className = "lt-desc";
-      desc.textContent = item.desc;
-
-      textWrap.appendChild(title);
-      textWrap.appendChild(desc);
-
-      const arrow = document.createElement("span");
-      arrow.className = "lt-arrow";
-      arrow.setAttribute("aria-hidden", "true");
-      arrow.textContent = isAction ? "→" : "↗";
-
-      el.appendChild(icon);
-      el.appendChild(textWrap);
-      el.appendChild(arrow);
-      grid.appendChild(el);
+      if (drawerList) {
+        const li = document.createElement("li");
+        const da = document.createElement("a");
+        da.className = "drawer-link-item";
+        da.href = item.href;
+        if (item.external) {
+          da.target = "_blank";
+          da.rel = "noopener noreferrer";
+        }
+        const label = document.createElement("span");
+        label.textContent = item.title;
+        const ext = document.createElement("span");
+        ext.setAttribute("aria-hidden", "true");
+        ext.textContent = "↗";
+        da.appendChild(label);
+        da.appendChild(ext);
+        li.appendChild(da);
+        drawerList.appendChild(li);
+      }
     }
   }
+}
 
-  if (drawerList) {
-    drawerList.textContent = "";
-    for (const item of LINKTREE_ITEMS) {
-      if (item.action) continue;
-      const li = document.createElement("li");
-      const a = document.createElement("a");
-      a.className = "drawer-link-item";
-      a.href = item.href;
-      if (item.external) {
-        a.target = "_blank";
-        a.rel = "noopener noreferrer";
-      }
+function setLobbyMode(mode) {
+  const isChat = mode === "chat";
+  document.body.dataset.mode = isChat ? "chat" : "lobby";
 
-      const icon = document.createElement("span");
-      icon.className = "drawer-link-icon";
-      icon.setAttribute("aria-hidden", "true");
-      icon.textContent = item.icon;
+  const ltPanel = document.getElementById("linktreePanel");
+  const chatPanel = document.getElementById("chatPanel");
+  const chipsRow = document.getElementById("promptChipsRow");
+  const tabLobby = document.getElementById("tabLobbyBtn");
+  const tabChat = document.getElementById("tabChatBtn");
 
-      const label = document.createElement("span");
-      label.textContent = item.title;
+  if (ltPanel) ltPanel.hidden = isChat;
+  if (chatPanel) chatPanel.hidden = !isChat;
+  if (chipsRow) chipsRow.hidden = isChat;
 
-      const ext = document.createElement("span");
-      ext.className = "drawer-link-ext";
-      ext.setAttribute("aria-hidden", "true");
-      ext.textContent = "↗";
-
-      a.appendChild(icon);
-      a.appendChild(label);
-      a.appendChild(ext);
-      li.appendChild(a);
-      drawerList.appendChild(li);
-    }
+  if (tabLobby) {
+    tabLobby.classList.toggle("is-active", !isChat);
+    tabLobby.setAttribute("aria-selected", !isChat ? "true" : "false");
+  }
+  if (tabChat) {
+    tabChat.classList.toggle("is-active", isChat);
+    tabChat.setAttribute("aria-selected", isChat ? "true" : "false");
   }
 }
 
@@ -270,31 +309,7 @@ function setupDrawer() {
   return { openDrawer, closeDrawer };
 }
 
-function setAppMode(mode) {
-  const isChat = mode === "chat";
-  document.body.dataset.mode = isChat ? "chat" : "home";
-
-  const homeSection = document.getElementById("homeSection");
-  const chatSection = document.getElementById("chatSection");
-  const chipsRow = document.getElementById("promptChipsRow");
-  const headerResetBtn = document.getElementById("headerResetBtn");
-  const dock = document.getElementById("avatarDock");
-  const backdrop = document.getElementById("avatarZoomBackdrop");
-  const expandBtn = document.getElementById("avatarExpandBtn");
-
-  if (homeSection) homeSection.hidden = isChat;
-  if (chatSection) chatSection.hidden = !isChat;
-  if (chipsRow) chipsRow.hidden = isChat;
-  if (headerResetBtn) headerResetBtn.hidden = !isChat;
-
-  if (!isChat && dock) {
-    dock.classList.remove("is-expanded");
-    if (backdrop) backdrop.hidden = true;
-    if (expandBtn) expandBtn.setAttribute("aria-expanded", "false");
-  }
-}
-
-async function checkBackendHealth() {
+async function checkBackendHealth(attempt = 0) {
   const chip = document.getElementById("aiStatusChip");
   const text = document.getElementById("aiStatusText");
   try {
@@ -308,46 +323,25 @@ async function checkBackendHealth() {
       debugState.model = h.model.filename;
       updateDebugPill();
     }
+    if (!loaded && attempt < 6) {
+      window.setTimeout(() => checkBackendHealth(attempt + 1), 8000);
+    }
   } catch {
     if (chip) chip.classList.remove("is-online");
     if (text) text.textContent = "Standby";
-  }
-}
-
-function setupAvatarExpand() {
-  const dock = document.getElementById("avatarDock");
-  const btn = document.getElementById("avatarExpandBtn");
-  const backdrop = document.getElementById("avatarZoomBackdrop");
-  if (!dock || !btn || !backdrop) return;
-
-  function setExpanded(open) {
-    dock.classList.toggle("is-expanded", open);
-    backdrop.hidden = !open;
-    btn.setAttribute("aria-expanded", open ? "true" : "false");
-    btn.setAttribute("aria-label", open ? "Kecilkan tampilan avatar" : "Perbesar tampilan avatar");
-    btn.title = open ? "Kecilkan avatar" : "Perbesar avatar";
-  }
-
-  btn.addEventListener("click", (ev) => {
-    ev.stopPropagation();
-    setExpanded(!dock.classList.contains("is-expanded"));
-  });
-
-  backdrop.addEventListener("click", () => setExpanded(false));
-  document.addEventListener("keydown", (ev) => {
-    if (ev.key === "Escape" && dock.classList.contains("is-expanded")) {
-      setExpanded(false);
+    // Auto-retry if Space was waking up from sleep or rebuilding
+    if (attempt < 6) {
+      window.setTimeout(() => checkBackendHealth(attempt + 1), 10000);
     }
-  });
+  }
 }
 
-function setupChatApp(closeDrawerFn) {
+function setupLobbyChat(closeDrawerFn) {
   const avatarBox = document.getElementById("christyAvatarBox");
   const messagesEl = document.getElementById("chatMessages");
   const form = document.getElementById("chatForm");
   const input = document.getElementById("chatInput");
   const sendBtn = document.getElementById("chatSendBtn");
-  const inputPill = form;
 
   if (!avatarBox || !messagesEl || !form || !input || !sendBtn) return;
 
@@ -362,15 +356,13 @@ function setupChatApp(closeDrawerFn) {
   function resizeTextarea() {
     if (!supportsFieldSizing) {
       input.style.height = "auto";
-      input.style.height = `${Math.min(136, input.scrollHeight)}px`;
+      input.style.height = `${Math.min(112, input.scrollHeight)}px`;
     }
-    if (inputPill) {
-      inputPill.classList.toggle("is-multiline", input.scrollHeight > 36 || input.value.includes("\n"));
-    }
+    form.classList.toggle("is-multiline", input.scrollHeight > 36 || input.value.includes("\n"));
   }
 
-  function scrollChatToBottom() {
-    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
+  function scrollMessages() {
+    messagesEl.scrollTop = messagesEl.scrollHeight;
   }
 
   function appendUserMessage(text) {
@@ -378,29 +370,13 @@ function setupChatApp(closeDrawerFn) {
     div.className = "msg-user";
     div.textContent = text;
     messagesEl.appendChild(div);
-    scrollChatToBottom();
+    scrollMessages();
     return div;
   }
 
   function appendBotMessage(initialText = "", showTyping = false) {
     const article = document.createElement("article");
     article.className = "msg-bot";
-
-    const img = document.createElement("img");
-    img.className = "msg-bot-avatar";
-    img.src = "pm/skin/ANGELINA_CHRISTY_LEGEND.jpg";
-    img.alt = "Christy AI";
-    img.width = 32;
-    img.height = 32;
-    img.decoding = "async";
-
-    const body = document.createElement("div");
-    body.className = "msg-bot-body";
-
-    const p = document.createElement("p");
-    p.className = "msg-bot-text";
-    p.textContent = initialText;
-    if (showTyping && !initialText) p.hidden = true;
 
     const typing = document.createElement("div");
     typing.className = "typing-dots";
@@ -410,32 +386,34 @@ function setupChatApp(closeDrawerFn) {
     }
     typing.hidden = !showTyping;
 
+    const p = document.createElement("p");
+    p.className = "msg-bot-text";
+    p.textContent = initialText;
+    if (showTyping && !initialText) p.hidden = true;
+
     const debugEl = document.createElement("div");
     debugEl.className = "msg-debug-line";
     debugEl.hidden = true;
 
-    body.appendChild(typing);
-    body.appendChild(p);
-    body.appendChild(debugEl);
-    article.appendChild(img);
-    article.appendChild(body);
+    article.appendChild(typing);
+    article.appendChild(p);
+    article.appendChild(debugEl);
     messagesEl.appendChild(article);
-    scrollChatToBottom();
+    scrollMessages();
 
     return { article, textEl: p, typingEl: typing, debugEl };
   }
 
   async function triggerInstantTap() {
-    triggerAvatarRipple();
     try {
       const data = await avatar.tap();
-      showTapMicroBubble(data.reply);
+      showTapSpeech(data.reply);
       debugState.latencyMs = data.latency_ms;
       debugState.tps = null;
       debugState.rag = [];
       updateDebugPill();
     } catch {
-      showTapMicroBubble("Eh kaget! Coba colek lagi bentar yaa hehe.");
+      showTapSpeech("Eh kaget! Coba sapa lagi sebentar ya.");
     }
   }
 
@@ -443,6 +421,7 @@ function setupChatApp(closeDrawerFn) {
     apiBase: CHRISTY_API_BASE,
     cdnBase: `${CHRISTY_API_BASE}/avatar`,
     fallbackPoster: "pm/skin/ANGELINA_CHRISTY_LEGEND.jpg",
+    objectPosition: "center 16%",
     onStateChange: (st, clip) => {
       debugState.state = st;
       debugState.clip = clip || st;
@@ -462,9 +441,8 @@ function setupChatApp(closeDrawerFn) {
     const text = rawText.trim();
     if (!text || isSending) return;
 
-    // Transition smoothly from State A (Home/Linktree) -> State B (Active Chat)
     if (document.body.dataset.mode !== "chat") {
-      setAppMode("chat");
+      setLobbyMode("chat");
     }
 
     isSending = true;
@@ -482,7 +460,7 @@ function setupChatApp(closeDrawerFn) {
             botNode.typingEl.hidden = true;
             botNode.textEl.hidden = false;
             botNode.textEl.textContent = fullReply;
-            scrollChatToBottom();
+            scrollMessages();
           }
         },
       });
@@ -510,12 +488,11 @@ function setupChatApp(closeDrawerFn) {
         botNode.debugEl.textContent = dbg.join(" • ");
         botNode.debugEl.hidden = false;
       }
-      scrollChatToBottom();
+      scrollMessages();
     } catch (err) {
       botNode.typingEl.hidden = true;
       botNode.textEl.hidden = false;
-      botNode.textEl.textContent =
-        "Hehe maaf yaa server lagi bangun sebentar. Coba kirim pesan lagi beberapa detik lagi yaa!";
+      botNode.textEl.textContent = "Maaf server lagi bangun sebentar, coba kirim lagi beberapa detik ya.";
       if (IS_DEBUG) {
         botNode.debugEl.textContent = `error=${err.message}`;
         botNode.debugEl.hidden = false;
@@ -527,16 +504,18 @@ function setupChatApp(closeDrawerFn) {
     }
   }
 
-  function resetToHome() {
+  function resetChat(returnToLobby = false) {
     history.length = 0;
     messagesEl.textContent = "";
-    const bubble = document.getElementById("tapMicroBubble");
-    if (bubble) bubble.hidden = true;
-    setAppMode("home");
+    const tapSpeech = document.getElementById("tapSpeech");
+    if (tapSpeech) tapSpeech.hidden = true;
     avatar.setState("idle");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (returnToLobby) {
+      setLobbyMode("lobby");
+    } else {
+      appendBotMessage("Halo! Obrolan baru dimulai ya, mau bahas apa nih?");
+    }
     closeDrawerFn();
-    input.focus();
   }
 
   let typingTimer;
@@ -548,7 +527,7 @@ function setupChatApp(closeDrawerFn) {
     typingTimer = setTimeout(() => avatar.onUserTyping(false), 2600);
   });
 
-  // IME-safe Enter-to-submit (Chrome/Firefox isComposing + Safari keyCode 229 fallback)
+  // IME-safe Enter-to-submit
   input.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
@@ -566,22 +545,46 @@ function setupChatApp(closeDrawerFn) {
     submitMessage(input.value);
   });
 
-  document.querySelectorAll(".prompt-chip").forEach((chip) => {
+  document.querySelectorAll(".quick-chip").forEach((chip) => {
     chip.addEventListener("click", () => {
       const prompt = chip.getAttribute("data-prompt") || "";
       if (prompt) submitMessage(prompt);
     });
   });
 
-  const btnNewChatDrawer = document.getElementById("btnNewChatDrawer");
-  const headerResetBtn = document.getElementById("headerResetBtn");
-  const brandHomeBtn = document.getElementById("brandHomeBtn");
-  if (btnNewChatDrawer) btnNewChatDrawer.addEventListener("click", resetToHome);
-  if (headerResetBtn) headerResetBtn.addEventListener("click", resetToHome);
-  if (brandHomeBtn) {
-    brandHomeBtn.addEventListener("click", () => {
-      if (document.body.dataset.mode === "chat") {
-        resetToHome();
+  const tabLobby = document.getElementById("tabLobbyBtn");
+  const tabChat = document.getElementById("tabChatBtn");
+  const btnBack = document.getElementById("btnBackToMenu");
+  const btnReset = document.getElementById("btnResetChat");
+  const btnNewDrawer = document.getElementById("btnNewChatDrawer");
+  const brandBtn = document.getElementById("brandHomeBtn");
+
+  if (tabLobby) tabLobby.addEventListener("click", () => setLobbyMode("lobby"));
+  if (tabChat) {
+    tabChat.addEventListener("click", () => {
+      if (messagesEl.children.length === 0) {
+        appendBotMessage("Hai! Aku Christy, mau tanya soal JKT48 atau ngobrol santai nih?");
+      }
+      setLobbyMode("chat");
+      input.focus();
+    });
+  }
+  if (btnBack) btnBack.addEventListener("click", () => setLobbyMode("lobby"));
+  if (btnReset) btnReset.addEventListener("click", () => resetChat(false));
+  if (btnNewDrawer) {
+    btnNewDrawer.addEventListener("click", () => {
+      resetChat(false);
+      setLobbyMode("chat");
+      input.focus();
+    });
+  }
+  if (brandBtn) {
+    const goHome = () => setLobbyMode("lobby");
+    brandBtn.addEventListener("click", goHome);
+    brandBtn.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        goHome();
       }
     });
   }
@@ -589,33 +592,41 @@ function setupChatApp(closeDrawerFn) {
   syncSendState();
 }
 
-function setupDialogs(closeDrawerFn) {
+function setupActionsAndDialogs(closeDrawerFn) {
   const guideDialog = document.getElementById("guideDialog");
-  const btnGuide = document.getElementById("btnDrawerGuide");
   const btnClose = document.getElementById("btnCloseDialog");
-  const btnShare = document.getElementById("btnDrawerShare");
+  const openGuideTriggers = [
+    document.getElementById("btnDrawerGuide"),
+    document.getElementById("btnOpenGuideIcon"),
+  ].filter(Boolean);
 
-  if (btnShare) {
-    btnShare.addEventListener("click", async () => {
-      closeDrawerFn();
-      const url = window.location.origin + "/";
-      try {
-        await navigator.clipboard.writeText(url);
-        showToast("Link galeryalcsta48.site disalin");
-      } catch {
-        showToast(url);
-      }
-    });
+  const shareTriggers = [
+    document.getElementById("btnShareTop"),
+    document.getElementById("btnDrawerShare"),
+  ].filter(Boolean);
+
+  async function copyLink() {
+    closeDrawerFn();
+    const url = window.location.origin + "/";
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast("Link galeryalcsta48.site disalin");
+    } catch {
+      showToast(url);
+    }
   }
 
-  if (guideDialog && btnGuide && btnClose) {
-    btnGuide.addEventListener("click", () => {
-      closeDrawerFn();
-      guideDialog.showModal();
+  shareTriggers.forEach((btn) => btn.addEventListener("click", copyLink));
+
+  if (guideDialog && btnClose) {
+    openGuideTriggers.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        closeDrawerFn();
+        guideDialog.showModal();
+      });
     });
     btnClose.addEventListener("click", () => guideDialog.close());
 
-    // Progressive light-dismiss fallback when dialog.closedBy is unsupported (Safari)
     if (!("closedBy" in HTMLDialogElement.prototype)) {
       const outside = (e) => {
         const r = guideDialog.getBoundingClientRect();
@@ -633,12 +644,11 @@ function setupDialogs(closeDrawerFn) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  const { openDrawer, closeDrawer } = setupDrawer();
-  renderLinktreeAndDrawer(openDrawer);
-  setupAvatarExpand();
-  setupChatApp(closeDrawer);
-  setupDialogs(closeDrawer);
-  setAppMode("home");
+  const { closeDrawer } = setupDrawer();
+  renderLinktreeAndDrawer();
+  setupLobbyChat(closeDrawer);
+  setupActionsAndDialogs(closeDrawer);
+  setLobbyMode("lobby");
   checkBackendHealth();
   updateDebugPill();
 });
