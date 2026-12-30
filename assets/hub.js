@@ -1,26 +1,27 @@
-// Galery Alcsta48 v5.0 — 720p Local-Cached Lobby × 13-Item Dark Glassmorphism Linktree
-// Preserves all backend endpoints (/chat/stream, /chat, /tap, /health)
-// + Persistent local device media storage + exact 13-item ordered menu.
+// Galery Alcsta48 v6.0 — Clean Separate Tabs (Full Linktree Menu + Dedicated Lazy Christy AI Tab)
+// On open: instant full Linktree menu with zero heavy video download!
+// Christy AI spotlight right under Web PM opens the dedicated Chat tab and lazy-loads 720p local-cached avatar.
 
 const CHRISTY_API_BASE = "https://alcsta48-christy-avatar-chat.hf.space";
 const IS_DEBUG = new URLSearchParams(window.location.search).get("debug") === "1";
 
 /**
- * Exact 13-item Linktree order required by user:
- * 1. Web PM
- * 2. Regis PM (bxeureka -> @BxKEurekaabot?start=regis)
- * 3. AlcstaMall (added right below Regis PM)
- * 4. Streaming JKT48 (/streaming)
- * 5. Live Member (IDN / Showroom) (/livemember)
- * 6. Alcsta48 (Game & Lainnya)
- * 7. TikTok Galery Alcsta48
- * 8. Grup Telegram
- * 9. Channel Telegram
- * 10. Rapsonyx (Film 3D Project)
- * 11. Contact Partner / Business
+ * Exact Menu Order:
+ * 1. Web PM (Spotlight #1)
+ * 2. Chat Christy AI (Spotlight #2 — switches to dedicated Chat tab!)
+ * 3. Regis PM (@BxKEurekaabot)
+ * 4. AlcstaMall
+ * 5. Streaming JKT48 (/streaming)
+ * 6. Live Member (IDN / Showroom) (/livemember)
+ * 7. Alcsta48 (Game & Lainnya)
+ * 8. TikTok Galery Alcsta48
+ * 9. Grup Telegram
+ * 10. Channel Telegram
+ * 11. Rapsonyx (Film 3D Project)
+ * 12. Contact Partner / Business
  * --- Divider: "Creator / Kontak Pribadi" ---
- * 12. Telegram Pembuat
- * 13. Instagram Pembuat
+ * 13. Telegram Pembuat
+ * 14. Instagram Pembuat
  */
 const LINKTREE_GROUPS = [
   {
@@ -28,13 +29,23 @@ const LINKTREE_GROUPS = [
     items: [
       {
         id: "web-pm",
-        spotlight: true,
+        spotlight: "pm",
         iconType: "webpm",
         accent: "crimson",
         title: "Web PM",
         sub: "Arsip pesan, foto & video member",
         href: "pm/",
         external: false,
+      },
+      {
+        id: "chat-christy",
+        spotlight: "ai",
+        action: "open-chat",
+        iconType: "christy-thumb",
+        accent: "ai",
+        badge: "AI",
+        title: "Chat Christy AI",
+        sub: "Ngobrol santai & tanya info JKT48 langsung",
       },
       {
         id: "regis-pm",
@@ -156,11 +167,16 @@ const LINKTREE_GROUPS = [
 const debugState = {
   model: "-",
   state: "idle",
-  clip: "01_idle_calm",
+  clip: "-",
   latencyMs: null,
   tps: null,
   rag: [],
 };
+
+let avatarInstance = null;
+let chatInitialized = false;
+let refreshVaultUiFn = () => {};
+let focusChatInputFn = () => {};
 
 function updateDebugPill() {
   if (!IS_DEBUG) return;
@@ -185,22 +201,29 @@ function showToast(msg) {
   }, 2400);
 }
 
-function showTapSpeech(text) {
-  const el = document.getElementById("tapSpeech");
-  if (!el) return;
-  el.textContent = text;
-  el.hidden = false;
-  window.clearTimeout(window.__tapSpeechTimer);
-  window.__tapSpeechTimer = window.setTimeout(() => {
-    el.hidden = true;
-  }, 5000);
+function formatBytes(bytes) {
+  if (!bytes || bytes < 1024) return "0 KB";
+  if (bytes < 1048576) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / 1048576).toFixed(1)} MB`;
 }
 
 function createPlatformIcon(type) {
+  if (type === "christy-thumb") {
+    const img = document.createElement("img");
+    img.src = "assets/avatar-720p/poster-720p.jpg";
+    img.alt = "";
+    img.width = 40;
+    img.height = 40;
+    img.className = "lt-btn-thumb";
+    img.loading = "eager";
+    img.onerror = () => { img.src = "pm/skin/ANGELINA_CHRISTY_LEGEND.jpg"; };
+    return img;
+  }
+
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");
-  svg.setAttribute("width", "17");
-  svg.setAttribute("height", "17");
+  svg.setAttribute("width", "18");
+  svg.setAttribute("height", "18");
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("fill", "none");
   svg.setAttribute("stroke", "currentColor");
@@ -287,7 +310,7 @@ function createPlatformIcon(type) {
   return svg;
 }
 
-function renderLinktreeAndDrawer() {
+function renderLinktreeAndDrawer(onOpenChat) {
   const stack = document.getElementById("linktreeStack");
   const drawerList = document.getElementById("drawerLinksList");
 
@@ -314,12 +337,21 @@ function renderLinktreeAndDrawer() {
 
     for (const item of group.items) {
       if (stack) {
-        const a = document.createElement("a");
-        a.className = "lt-btn" + (item.spotlight ? " is-spotlight" : "");
-        a.href = item.href;
-        if (item.external) {
-          a.target = "_blank";
-          a.rel = "noopener noreferrer";
+        const isAction = item.action === "open-chat";
+        const el = document.createElement(isAction ? "button" : "a");
+        el.className = "lt-btn"
+          + (item.spotlight === "pm" ? " is-spotlight-pm" : "")
+          + (item.spotlight === "ai" ? " is-spotlight-ai" : "");
+
+        if (isAction) {
+          el.type = "button";
+          el.addEventListener("click", onOpenChat);
+        } else {
+          el.href = item.href;
+          if (item.external) {
+            el.target = "_blank";
+            el.rel = "noopener noreferrer";
+          }
         }
 
         const ico = document.createElement("span");
@@ -329,29 +361,40 @@ function renderLinktreeAndDrawer() {
         const center = document.createElement("span");
         center.className = "lt-btn-center";
 
+        const titleRow = document.createElement("span");
+        titleRow.className = "lt-btn-title-row";
+
         const t = document.createElement("span");
         t.className = "lt-btn-title";
         t.textContent = item.title;
+        titleRow.appendChild(t);
+
+        if (item.badge) {
+          const b = document.createElement("span");
+          b.className = "lt-badge";
+          b.textContent = item.badge;
+          titleRow.appendChild(b);
+        }
 
         const s = document.createElement("span");
         s.className = "lt-btn-sub";
         s.textContent = item.sub;
 
-        center.appendChild(t);
+        center.appendChild(titleRow);
         center.appendChild(s);
 
         const arrow = document.createElement("span");
         arrow.className = "lt-btn-arrow";
         arrow.setAttribute("aria-hidden", "true");
-        arrow.textContent = item.external ? "↗" : "›";
+        arrow.textContent = isAction ? "→" : (item.external ? "↗" : "›");
 
-        a.appendChild(ico);
-        a.appendChild(center);
-        a.appendChild(arrow);
-        stack.appendChild(a);
+        el.appendChild(ico);
+        el.appendChild(center);
+        el.appendChild(arrow);
+        stack.appendChild(el);
       }
 
-      if (drawerList) {
+      if (drawerList && !item.action) {
         const li = document.createElement("li");
         const da = document.createElement("a");
         da.className = "drawer-link-item";
@@ -374,41 +417,40 @@ function renderLinktreeAndDrawer() {
   }
 }
 
-function setLobbyMode(mode) {
-  const isChat = mode === "chat";
-  document.body.dataset.mode = isChat ? "chat" : "lobby";
+function setActiveView(view, { pushHash = true } = {}) {
+  const isChat = view === "chat";
+  document.body.dataset.view = isChat ? "chat" : "menu";
 
-  const ltPanel = document.getElementById("linktreePanel");
-  const chatPanel = document.getElementById("chatPanel");
-  const chipsRow = document.getElementById("promptChipsRow");
-  const tabLobby = document.getElementById("tabLobbyBtn");
+  const menuView = document.getElementById("menuView");
+  const chatView = document.getElementById("chatView");
+  const tabMenu = document.getElementById("tabMenuBtn");
   const tabChat = document.getElementById("tabChatBtn");
 
-  if (ltPanel) ltPanel.hidden = isChat;
-  if (chatPanel) chatPanel.hidden = !isChat;
-  if (chipsRow) chipsRow.hidden = isChat;
+  if (menuView) menuView.hidden = isChat;
+  if (chatView) chatView.hidden = !isChat;
 
-  if (tabLobby) {
-    tabLobby.classList.toggle("is-active", !isChat);
-    tabLobby.setAttribute("aria-selected", !isChat ? "true" : "false");
+  if (tabMenu) {
+    tabMenu.classList.toggle("is-active", !isChat);
+    tabMenu.setAttribute("aria-selected", !isChat ? "true" : "false");
   }
   if (tabChat) {
     tabChat.classList.toggle("is-active", isChat);
     tabChat.setAttribute("aria-selected", isChat ? "true" : "false");
   }
-}
 
-function setupMobileMenuToggle() {
-  const btn = document.getElementById("btnMobileToggleMenu");
-  const label = document.getElementById("mobileToggleText");
-  const dock = document.getElementById("floatingDock");
-  if (!btn || !label || !dock) return;
+  if (pushHash) {
+    const targetHash = isChat ? "#chat" : "#menu";
+    if (window.location.hash !== targetHash) {
+      history.replaceState(null, "", isChat ? "#chat" : window.location.pathname + window.location.search);
+    }
+  }
 
-  btn.addEventListener("click", () => {
-    const collapsed = dock.classList.toggle("is-menu-collapsed");
-    btn.setAttribute("aria-expanded", collapsed ? "false" : "true");
-    label.textContent = collapsed ? "Tampilkan Menu (13)" : "Sembunyikan Menu";
-  });
+  if (isChat) {
+    ensureChatReady();
+    focusChatInputFn();
+  } else {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
 }
 
 function setupDrawer() {
@@ -491,31 +533,40 @@ async function checkBackendHealth(attempt = 0) {
       debugState.model = h.model.filename;
       updateDebugPill();
     }
-    if (!loaded && attempt < 6) {
+    if (!loaded && attempt < 5) {
       window.setTimeout(() => checkBackendHealth(attempt + 1), 8000);
     }
   } catch {
     if (chip) chip.classList.remove("is-online");
     if (text) text.textContent = "Standby";
-    if (attempt < 6) {
+    if (attempt < 4) {
       window.setTimeout(() => checkBackendHealth(attempt + 1), 10000);
     }
   }
 }
 
-function formatBytes(bytes) {
-  if (!bytes || bytes < 1024) return "0 KB";
-  if (bytes < 1048576) return `${(bytes / 1024).toFixed(0)} KB`;
-  return `${(bytes / 1048576).toFixed(1)} MB`;
+function showTapSpeech(text) {
+  const el = document.getElementById("tapSpeech");
+  if (!el) return;
+  el.textContent = text;
+  el.hidden = false;
+  window.clearTimeout(window.__tapSpeechTimer);
+  window.__tapSpeechTimer = window.setTimeout(() => {
+    el.hidden = true;
+  }, 4500);
 }
 
-function setupLobbyChat(closeDrawerFn) {
+/** Lazy-initialized ONLY when the user opens the Christy AI tab! */
+function ensureChatReady() {
+  if (chatInitialized) return;
+  chatInitialized = true;
+
   const avatarBox = document.getElementById("christyAvatarBox");
   const messagesEl = document.getElementById("chatMessages");
   const form = document.getElementById("chatForm");
   const input = document.getElementById("chatInput");
   const sendBtn = document.getElementById("chatSendBtn");
-
+  const btnReset = document.getElementById("btnResetChat");
   if (!avatarBox || !messagesEl || !form || !input || !sendBtn) return;
 
   const history = [];
@@ -529,7 +580,7 @@ function setupLobbyChat(closeDrawerFn) {
   function resizeTextarea() {
     if (!supportsFieldSizing) {
       input.style.height = "auto";
-      input.style.height = `${Math.min(112, input.scrollHeight)}px`;
+      input.style.height = `${Math.min(104, input.scrollHeight)}px`;
     }
     form.classList.toggle("is-multiline", input.scrollHeight > 36 || input.value.includes("\n"));
   }
@@ -577,11 +628,10 @@ function setupLobbyChat(closeDrawerFn) {
     return { article, textEl: p, typingEl: typing, debugEl };
   }
 
-  let refreshVaultUi = () => {};
-
   async function triggerInstantTap() {
+    if (!avatarInstance) return;
     try {
-      const data = await avatar.tap();
+      const data = await avatarInstance.tap();
       if (!data) return;
       showTapSpeech(data.reply);
       debugState.latencyMs = data.latency_ms;
@@ -593,7 +643,7 @@ function setupLobbyChat(closeDrawerFn) {
     }
   }
 
-  const avatar = new window.ChristyAvatarController(avatarBox, {
+  avatarInstance = new window.ChristyAvatarController(avatarBox, {
     apiBase: CHRISTY_API_BASE,
     cdnBase: `${CHRISTY_API_BASE}/avatar`,
     localClipsBase: "assets/avatar-720p",
@@ -606,67 +656,8 @@ function setupLobbyChat(closeDrawerFn) {
       updateDebugPill();
     },
     onTap: triggerInstantTap,
-    onCacheUpdate: () => refreshVaultUi(),
+    onCacheUpdate: () => refreshVaultUiFn(),
   });
-
-  // Wire up Local Device Video Vault controls in sidebar Drawer
-  const vaultBadge = document.getElementById("vaultCountBadge");
-  const vaultText = document.getElementById("vaultStatusText");
-  const vaultFill = document.getElementById("vaultProgressFill");
-  const btnCacheAll = document.getElementById("btnCacheAllVideos");
-  const btnClearCache = document.getElementById("btnClearVideoCache");
-
-  refreshVaultUi = async () => {
-    try {
-      const stats = await avatar.getCacheStats();
-      const pct = Math.min(100, Math.round((stats.cachedCount / Math.max(1, stats.totalCount)) * 100));
-      if (vaultBadge) vaultBadge.textContent = `${stats.cachedCount}/${stats.totalCount}`;
-      if (vaultFill) vaultFill.style.width = `${pct}%`;
-      if (vaultText) {
-        if (stats.cachedCount >= stats.totalCount) {
-          vaultText.textContent = `100% tersimpan lokal di HP (${formatBytes(stats.totalBytes)}) — 0 KB kuota saat diputar!`;
-        } else {
-          vaultText.textContent = `${stats.cachedCount} klip tersimpan lokal (${formatBytes(stats.totalBytes)}). Sekali unduh, hemat kuota selamanya.`;
-        }
-      }
-      if (btnCacheAll && !btnCacheAll.dataset.busy) {
-        btnCacheAll.disabled = stats.cachedCount >= stats.totalCount;
-        btnCacheAll.textContent = stats.cachedCount >= stats.totalCount ? "Sudah Tersimpan Lokal ✓" : "Simpan Semua Offline";
-      }
-    } catch {
-      // Ignore storage estimate failure
-    }
-  };
-
-  if (btnCacheAll) {
-    btnCacheAll.addEventListener("click", async () => {
-      btnCacheAll.dataset.busy = "1";
-      btnCacheAll.disabled = true;
-      try {
-        await avatar.cacheAllClips((done, total) => {
-          btnCacheAll.textContent = `Menyimpan ${done}/${total}...`;
-          if (vaultBadge) vaultBadge.textContent = `${done}/${total}`;
-          if (vaultFill) vaultFill.style.width = `${Math.round((done / total) * 100)}%`;
-        });
-        showToast("Semua 35 klip 720p tersimpan lokal di perangkat!");
-      } catch {
-        showToast("Sebagian klip gagal diunduh, coba lagi nanti.");
-      } finally {
-        delete btnCacheAll.dataset.busy;
-        refreshVaultUi();
-      }
-    });
-  }
-
-  if (btnClearCache) {
-    btnClearCache.addEventListener("click", async () => {
-      await avatar.clearLocalCache();
-      refreshVaultUi();
-      showToast("Cache video lokal dibersihkan");
-    });
-  }
-
-  refreshVaultUi();
 
   avatarBox.addEventListener("keydown", (ev) => {
     if (ev.key === "Enter" || ev.key === " ") {
@@ -675,13 +666,11 @@ function setupLobbyChat(closeDrawerFn) {
     }
   });
 
+  appendBotMessage("Hai! Aku Christy AI. Mau tanya info JKT48 atau ngobrol santai nih?");
+
   async function submitMessage(rawText) {
     const text = rawText.trim();
     if (!text || isSending) return;
-
-    if (document.body.dataset.mode !== "chat") {
-      setLobbyMode("chat");
-    }
 
     isSending = true;
     input.value = "";
@@ -692,7 +681,7 @@ function setupLobbyChat(closeDrawerFn) {
     const botNode = appendBotMessage("", true);
 
     try {
-      const data = await avatar.sendChatStream(text, history, {
+      const data = await avatarInstance.sendChatStream(text, history, {
         onDelta: (_delta, fullReply) => {
           if (fullReply) {
             botNode.typingEl.hidden = true;
@@ -712,7 +701,7 @@ function setupLobbyChat(closeDrawerFn) {
         role: "assistant",
         content: JSON.stringify({ reply: data.reply, yap: data.yap, react: data.react }),
       });
-      if (history.length > 10) history.splice(0, history.length - 10);
+      if (history.length > 6) history.splice(0, history.length - 6);
 
       debugState.latencyMs = data.latency_ms;
       debugState.tps = data.tokens_per_sec || null;
@@ -730,7 +719,7 @@ function setupLobbyChat(closeDrawerFn) {
     } catch (err) {
       botNode.typingEl.hidden = true;
       botNode.textEl.hidden = false;
-      botNode.textEl.textContent = "Maaf server lagi bangun sebentar, coba kirim lagi beberapa detik ya.";
+      botNode.textEl.textContent = "Server AI lagi sibuk sebentar, coba kirim lagi beberapa detik ya.";
       if (IS_DEBUG) {
         botNode.debugEl.textContent = `error=${err.message}`;
         botNode.debugEl.hidden = false;
@@ -742,39 +731,20 @@ function setupLobbyChat(closeDrawerFn) {
     }
   }
 
-  function resetChat(returnToLobby = false) {
-    history.length = 0;
-    messagesEl.textContent = "";
-    const tapSpeech = document.getElementById("tapSpeech");
-    if (tapSpeech) tapSpeech.hidden = true;
-    avatar.setState("idle", { urgent: true });
-    if (returnToLobby) {
-      setLobbyMode("lobby");
-    } else {
-      appendBotMessage("Halo! Obrolan baru dimulai ya, mau bahas apa nih?");
-    }
-    closeDrawerFn();
-  }
-
   let typingTimer;
   input.addEventListener("input", () => {
     resizeTextarea();
     syncSendState();
-    avatar.onUserTyping(input.value.trim().length > 0);
+    avatarInstance.onUserTyping(input.value.trim().length > 0);
     clearTimeout(typingTimer);
-    typingTimer = setTimeout(() => avatar.onUserTyping(false), 2600);
+    typingTimer = setTimeout(() => avatarInstance.onUserTyping(false), 2600);
   });
 
-  // IME-safe Enter-to-submit
   input.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
-      if (event.isComposing || event.keyCode === 229) {
-        return;
-      }
-      if (!sendBtn.disabled) {
-        form.requestSubmit();
-      }
+      if (event.isComposing || event.keyCode === 229) return;
+      if (!sendBtn.disabled) form.requestSubmit();
     }
   });
 
@@ -790,44 +760,87 @@ function setupLobbyChat(closeDrawerFn) {
     });
   });
 
-  const tabLobby = document.getElementById("tabLobbyBtn");
-  const tabChat = document.getElementById("tabChatBtn");
-  const btnBack = document.getElementById("btnBackToMenu");
-  const btnReset = document.getElementById("btnResetChat");
-  const btnNewDrawer = document.getElementById("btnNewChatDrawer");
-  const brandBtn = document.getElementById("brandHomeBtn");
+  if (btnReset) {
+    btnReset.addEventListener("click", () => {
+      history.length = 0;
+      messagesEl.textContent = "";
+      avatarInstance.setState("idle", { urgent: true });
+      appendBotMessage("Obrolan baru dimulai ya! Mau bahas apa nih?");
+      input.focus();
+    });
+  }
 
-  if (tabLobby) tabLobby.addEventListener("click", () => setLobbyMode("lobby"));
-  if (tabChat) {
-    tabChat.addEventListener("click", () => {
-      if (messagesEl.children.length === 0) {
-        appendBotMessage("Hai! Aku Christy, mau tanya soal JKT48 atau ngobrol santai nih?");
+  focusChatInputFn = () => {
+    setTimeout(() => {
+      if (window.matchMedia("(min-width: 861px)").matches) {
+        input.focus();
       }
-      setLobbyMode("chat");
-      input.focus();
-    });
-  }
-  if (btnBack) btnBack.addEventListener("click", () => setLobbyMode("lobby"));
-  if (btnReset) btnReset.addEventListener("click", () => resetChat(false));
-  if (btnNewDrawer) {
-    btnNewDrawer.addEventListener("click", () => {
-      resetChat(false);
-      setLobbyMode("chat");
-      input.focus();
-    });
-  }
-  if (brandBtn) {
-    const goHome = () => setLobbyMode("lobby");
-    brandBtn.addEventListener("click", goHome);
-    brandBtn.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        goHome();
-      }
-    });
-  }
+    }, 60);
+  };
 
   syncSendState();
+  refreshVaultUiFn();
+}
+
+function setupVaultControls() {
+  const vaultBadge = document.getElementById("vaultCountBadge");
+  const vaultText = document.getElementById("vaultStatusText");
+  const vaultFill = document.getElementById("vaultProgressFill");
+  const btnCacheAll = document.getElementById("btnCacheAllVideos");
+  const btnClearCache = document.getElementById("btnClearVideoCache");
+
+  refreshVaultUiFn = async () => {
+    if (!avatarInstance) return;
+    try {
+      const stats = await avatarInstance.getCacheStats();
+      const pct = Math.min(100, Math.round((stats.cachedCount / Math.max(1, stats.totalCount)) * 100));
+      if (vaultBadge) vaultBadge.textContent = `${stats.cachedCount}/${stats.totalCount}`;
+      if (vaultFill) vaultFill.style.width = `${pct}%`;
+      if (vaultText) {
+        if (stats.cachedCount >= stats.totalCount) {
+          vaultText.textContent = `100% tersimpan lokal (${formatBytes(stats.totalBytes)}) — 0 KB kuota saat diputar!`;
+        } else {
+          vaultText.textContent = `${stats.cachedCount} klip tersimpan lokal (${formatBytes(stats.totalBytes)}).`;
+        }
+      }
+      if (btnCacheAll && !btnCacheAll.dataset.busy) {
+        btnCacheAll.disabled = stats.cachedCount >= stats.totalCount;
+        btnCacheAll.textContent = stats.cachedCount >= stats.totalCount ? "Sudah Offline ✓" : "Simpan Offline";
+      }
+    } catch {
+      // Ignore
+    }
+  };
+
+  if (btnCacheAll) {
+    btnCacheAll.addEventListener("click", async () => {
+      ensureChatReady();
+      btnCacheAll.dataset.busy = "1";
+      btnCacheAll.disabled = true;
+      try {
+        await avatarInstance.cacheAllClips((done, total) => {
+          btnCacheAll.textContent = `Menyimpan ${done}/${total}...`;
+          if (vaultBadge) vaultBadge.textContent = `${done}/${total}`;
+          if (vaultFill) vaultFill.style.width = `${Math.round((done / total) * 100)}%`;
+        });
+        showToast("Semua 35 klip 720p tersimpan lokal!");
+      } catch {
+        showToast("Sebagian klip gagal diunduh.");
+      } finally {
+        delete btnCacheAll.dataset.busy;
+        refreshVaultUiFn();
+      }
+    });
+  }
+
+  if (btnClearCache) {
+    btnClearCache.addEventListener("click", async () => {
+      ensureChatReady();
+      await avatarInstance.clearLocalCache();
+      refreshVaultUiFn();
+      showToast("Cache video lokal dibersihkan");
+    });
+  }
 }
 
 function setupActionsAndDialogs(closeDrawerFn) {
@@ -871,9 +884,7 @@ function setupActionsAndDialogs(closeDrawerFn) {
         return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
       };
       let pressedOutside = false;
-      guideDialog.addEventListener("pointerdown", (e) => {
-        pressedOutside = outside(e);
-      });
+      guideDialog.addEventListener("pointerdown", (e) => { pressedOutside = outside(e); });
       guideDialog.addEventListener("pointerup", (e) => {
         if (pressedOutside && outside(e)) guideDialog.close();
       });
@@ -881,22 +892,34 @@ function setupActionsAndDialogs(closeDrawerFn) {
   }
 }
 
-function registerOfflineServiceWorker() {
+document.addEventListener("DOMContentLoaded", () => {
+  const { closeDrawer } = setupDrawer();
+  const openChat = () => {
+    closeDrawer();
+    setActiveView("chat");
+  };
+
+  renderLinktreeAndDrawer(openChat);
+  setupVaultControls();
+  setupActionsAndDialogs(closeDrawer);
+
+  document.getElementById("tabMenuBtn")?.addEventListener("click", () => setActiveView("menu"));
+  document.getElementById("tabChatBtn")?.addEventListener("click", () => setActiveView("chat"));
+  document.getElementById("brandHomeBtn")?.addEventListener("click", () => setActiveView("menu"));
+  document.getElementById("btnOpenChatDrawer")?.addEventListener("click", openChat);
+
+  const initialView = window.location.hash === "#chat" ? "chat" : "menu";
+  setActiveView(initialView, { pushHash: false });
+  window.addEventListener("hashchange", () => {
+    setActiveView(window.location.hash === "#chat" ? "chat" : "menu", { pushHash: false });
+  });
+
+  checkBackendHealth();
+  updateDebugPill();
+
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     });
   }
-}
-
-document.addEventListener("DOMContentLoaded", () => {
-  const { closeDrawer } = setupDrawer();
-  renderLinktreeAndDrawer();
-  setupMobileMenuToggle();
-  setupLobbyChat(closeDrawer);
-  setupActionsAndDialogs(closeDrawer);
-  setLobbyMode("lobby");
-  checkBackendHealth();
-  updateDebugPill();
-  registerOfflineServiceWorker();
 });
