@@ -1,121 +1,86 @@
-// Galery Alcsta48 — Room Chat Christy AI (Primary Landing View) + Portal Menu Hub
-const CHRISTY_API_BASE = "https://alcsta48-christy-avatar-chat.hf.space";
+// Galery Alcsta48 — Minimalist "Gemini x Linktree" Frontend
+// Preserves all live backend endpoints (/chat/stream, /chat, /tap, /health, /avatar/clips/*)
+// and double-buffered 35-clip ChristyAvatarController state machine.
 
-// Structured Linktree Hub Cards ("Kotak-Kotak Galery Alcsta48")
-const HUB_CARDS = [
-  {
-    id: "room-chat-christy",
-    category: "ai",
-    featured: true,
-    icon: "✨",
-    title: "Room Chat Avatar Angelina Christy",
-    badge: "AI LIVE • SSE",
-    isDraft: false,
-    description: "Ngobrol santai atau tanya fakta JKT48 (189 kartu RAG) bareng avatar Christy 4K langsung di web.",
-    actionView: "chat",
-    href: "#chat",
-    external: false,
-  },
+const CHRISTY_API_BASE = "https://alcsta48-christy-avatar-chat.hf.space";
+const IS_DEBUG = new URLSearchParams(window.location.search).get("debug") === "1";
+
+// Real project links only (zero invented URLs)
+const LINKTREE_ITEMS = [
   {
     id: "web-pm",
-    category: "pm",
-    featured: false,
     icon: "💬",
-    title: "Alcsta Privat Message (Web PM)",
-    badge: "UTAMA • REAL-TIME",
-    isDraft: false,
-    description: "Baca arsip pesan, foto, video & voice note 60+ member langsung dari portal Web PM cepat.",
+    title: "Web PM",
+    desc: "Arsip pesan & media",
     href: "pm/",
     external: false,
+    inHomeGrid: true,
   },
   {
-    id: "bot-order-pm",
-    category: "pm",
-    featured: false,
+    id: "bot-alcsta",
+    icon: "⚡",
+    title: "Bot Alcsta",
+    desc: "Gacha, biodata & live",
+    href: "https://t.me/BxKEurekaabot",
+    external: true,
+    inHomeGrid: true,
+  },
+  {
+    id: "order-pm",
     icon: "🛒",
-    title: "Order & Langganan PM",
-    badge: "@BxKEurekaabot",
-    isDraft: false,
-    description: "Beli paket 1 Member (3k) sampai All In 62 Member (40k) dengan QRIS verifikasi otomatis.",
+    title: "Order PM",
+    desc: "Langganan paket via QRIS",
     href: "https://t.me/BxKEurekaabot?start=orderpm",
     external: true,
+    inHomeGrid: true,
   },
   {
-    id: "bot-regis",
-    category: "pm",
-    featured: false,
+    id: "regis-pm",
     icon: "🔐",
-    title: "Daftar Akun Web PM (/regis)",
-    badge: "INSTAN",
-    isDraft: false,
-    description: "Buat ID & Password Web PM dalam 2 detik lewat bot resmi @BxKEurekaabot.",
+    title: "Daftar Akun",
+    desc: "Buat ID Web PM instan",
     href: "https://t.me/BxKEurekaabot?start=regis",
     external: true,
-  },
-  {
-    id: "bot-utama",
-    category: "community",
-    featured: false,
-    icon: "⚡",
-    title: "Bot Komunitas & Gacha Alcsta",
-    badge: "BOT",
-    isDraft: false,
-    description: "Gacha member, cek biodata, leaderboard grup, dan info Live JKT48 via @BxKEurekaabot.",
-    href: "https://t.me/BxKEurekaabot",
-    external: true,
-  },
-  {
-    id: "grup-utama",
-    category: "community",
-    featured: false,
-    icon: "👥",
-    title: "Grup / Channel Update Media",
-    badge: "SIAP DIISI LINK",
-    isDraft: true,
-    description: "Kotak tautan grup utama / saluran update foto & video Alcsta (siap disambungkan ke link grup kamu).",
-    href: "https://t.me/BxKEurekaabot",
-    external: true,
+    inHomeGrid: true,
   },
   {
     id: "alcstamall",
-    category: "ecosystem",
-    featured: false,
     icon: "🛍️",
-    title: "AlcstaMall Marketplace & WTB",
-    badge: "ECOSYSTEM",
-    isDraft: false,
-    description: "Top up produk digital otomatis 24 jam, Pasar WTB, & cek daftar hitam di alcstamall.my.id.",
+    title: "AlcstaMall",
+    desc: "Top up & Pasar WTB",
     href: "https://alcstamall.my.id",
     external: true,
+    inHomeGrid: true,
   },
   {
-    id: "admin-support",
-    category: "ecosystem",
-    featured: false,
-    icon: "🛟",
-    title: "Bantuan & Admin Galery Alcsta48",
-    badge: "SIAP DIISI LINK",
-    isDraft: true,
-    description: "Kotak kontak admin atau informasi layanan tambahan (ubah tautan sesuai akun admin aktif).",
-    href: "https://t.me/BxKEurekaabot",
-    external: true,
+    id: "portal-menu",
+    icon: "☰",
+    title: "Portal Menu",
+    desc: "Semua tautan & panduan",
+    action: "open-drawer",
+    inHomeGrid: true,
   },
 ];
 
-function createArrowSvg() {
-  const svgNS = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(svgNS, "svg");
-  svg.setAttribute("width", "16");
-  svg.setAttribute("height", "16");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("fill", "none");
-  svg.setAttribute("stroke", "currentColor");
-  svg.setAttribute("stroke-width", "2.4");
-  svg.setAttribute("aria-hidden", "true");
-  const path = document.createElementNS(svgNS, "path");
-  path.setAttribute("d", "M9 18l6-6-6-6");
-  svg.appendChild(path);
-  return svg;
+const debugState = {
+  model: "-",
+  state: "idle",
+  clip: "01_idle_calm",
+  latencyMs: null,
+  tps: null,
+  rag: [],
+};
+
+function updateDebugPill() {
+  if (!IS_DEBUG) return;
+  const pill = document.getElementById("debugPill");
+  if (!pill) return;
+  pill.hidden = false;
+  const parts = [`model=${debugState.model}`, `state=${debugState.state}`, `clip=${debugState.clip}`];
+  if (debugState.latencyMs !== null) parts.push(`lat=${debugState.latencyMs}ms`);
+  if (debugState.tps) parts.push(`${debugState.tps}t/s`);
+  if (debugState.rag.length) parts.push(`rag=${debugState.rag.join(",")}`);
+  pill.textContent = parts.join(" | ");
 }
 
 function showToast(msg) {
@@ -123,99 +88,119 @@ function showToast(msg) {
   if (!el) return;
   el.textContent = msg;
   el.classList.add("is-visible");
-  window.clearTimeout(window.__hubToastTimer);
-  window.__hubToastTimer = window.setTimeout(() => {
+  window.clearTimeout(window.__toastTimer);
+  window.__toastTimer = window.setTimeout(() => {
     el.classList.remove("is-visible");
   }, 2400);
 }
 
-function setActiveView(viewName) {
-  const isChat = viewName !== "menu";
-  const viewChat = document.getElementById("viewChat");
-  const viewMenu = document.getElementById("viewMenu");
-  if (viewChat) viewChat.hidden = !isChat;
-  if (viewMenu) viewMenu.hidden = isChat;
-
-  document.querySelectorAll("[data-switch-view]").forEach((el) => {
-    const active = el.getAttribute("data-switch-view") === (isChat ? "chat" : "menu");
-    if (el.classList.contains("switch-btn")) {
-      el.classList.toggle("is-active", active);
-      el.setAttribute("aria-pressed", active ? "true" : "false");
-    }
-  });
-  document.querySelectorAll("[data-drawer-view]").forEach((el) => {
-    const active = el.getAttribute("data-drawer-view") === (isChat ? "chat" : "menu");
-    el.classList.toggle("is-active", active);
-  });
+function showTapMicroBubble(text) {
+  const bubble = document.getElementById("tapMicroBubble");
+  if (!bubble) return;
+  bubble.textContent = text;
+  bubble.hidden = false;
+  window.clearTimeout(window.__tapBubbleTimer);
+  window.__tapBubbleTimer = window.setTimeout(() => {
+    bubble.hidden = true;
+  }, 4200);
 }
 
-function renderCards(filterKey) {
-  const grid = document.getElementById("cardsGrid");
-  if (!grid) return;
-  grid.textContent = "";
+function triggerAvatarRipple() {
+  const shell = document.getElementById("avatarRingShell");
+  if (!shell) return;
+  shell.classList.remove("is-tapped");
+  // Force reflow so consecutive taps replay ripple smoothly
+  void shell.offsetWidth;
+  shell.classList.add("is-tapped");
+}
 
-  const items = filterKey === "all"
-    ? HUB_CARDS
-    : HUB_CARDS.filter((c) => c.category === filterKey);
+function renderLinktreeAndDrawer(openDrawerFn) {
+  const grid = document.getElementById("linktreeGrid");
+  const drawerList = document.getElementById("drawerLinksList");
 
-  for (const item of items) {
-    const link = document.createElement("a");
-    link.href = item.href;
-    link.className = "card-link-wrap" + (item.featured && filterKey === "all" ? " is-featured" : "");
-    if (item.external) {
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
+  if (grid) {
+    grid.textContent = "";
+    for (const item of LINKTREE_ITEMS) {
+      if (!item.inHomeGrid) continue;
+      const isAction = Boolean(item.action);
+      const el = document.createElement(isAction ? "button" : "a");
+      el.className = "lt-card";
+      if (isAction) {
+        el.type = "button";
+        el.addEventListener("click", () => {
+          if (item.action === "open-drawer") openDrawerFn();
+        });
+      } else {
+        el.href = item.href;
+        if (item.external) {
+          el.target = "_blank";
+          el.rel = "noopener noreferrer";
+        }
+      }
+
+      const icon = document.createElement("span");
+      icon.className = "lt-icon";
+      icon.setAttribute("aria-hidden", "true");
+      icon.textContent = item.icon;
+
+      const textWrap = document.createElement("span");
+      textWrap.className = "lt-text";
+
+      const title = document.createElement("span");
+      title.className = "lt-title";
+      title.textContent = item.title;
+
+      const desc = document.createElement("span");
+      desc.className = "lt-desc";
+      desc.textContent = item.desc;
+
+      textWrap.appendChild(title);
+      textWrap.appendChild(desc);
+
+      const arrow = document.createElement("span");
+      arrow.className = "lt-arrow";
+      arrow.setAttribute("aria-hidden", "true");
+      arrow.textContent = isAction ? "→" : "↗";
+
+      el.appendChild(icon);
+      el.appendChild(textWrap);
+      el.appendChild(arrow);
+      grid.appendChild(el);
     }
-    if (item.actionView) {
-      link.addEventListener("click", (ev) => {
-        ev.preventDefault();
-        setActiveView(item.actionView);
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      });
+  }
+
+  if (drawerList) {
+    drawerList.textContent = "";
+    for (const item of LINKTREE_ITEMS) {
+      if (item.action) continue;
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.className = "drawer-link-item";
+      a.href = item.href;
+      if (item.external) {
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+      }
+
+      const icon = document.createElement("span");
+      icon.className = "drawer-link-icon";
+      icon.setAttribute("aria-hidden", "true");
+      icon.textContent = item.icon;
+
+      const label = document.createElement("span");
+      label.textContent = item.title;
+
+      const ext = document.createElement("span");
+      ext.className = "drawer-link-ext";
+      ext.setAttribute("aria-hidden", "true");
+      ext.textContent = "↗";
+
+      a.appendChild(icon);
+      a.appendChild(label);
+      a.appendChild(ext);
+      li.appendChild(a);
+      drawerList.appendChild(li);
     }
-
-    const article = document.createElement("article");
-    article.className = "card";
-
-    const iconWrap = document.createElement("span");
-    iconWrap.className = "card-icon";
-    iconWrap.setAttribute("aria-hidden", "true");
-    iconWrap.textContent = item.icon;
-
-    const body = document.createElement("div");
-    body.className = "card-body";
-
-    const titleRow = document.createElement("div");
-    titleRow.className = "card-title-row";
-
-    const h3 = document.createElement("h3");
-    h3.className = "card-title";
-    h3.textContent = item.title;
-    titleRow.appendChild(h3);
-
-    if (item.badge) {
-      const pill = document.createElement("span");
-      pill.className = "card-pill" + (item.isDraft ? " is-draft" : "");
-      pill.textContent = item.badge;
-      titleRow.appendChild(pill);
-    }
-
-    const desc = document.createElement("p");
-    desc.className = "card-desc";
-    desc.textContent = item.description;
-
-    body.appendChild(titleRow);
-    body.appendChild(desc);
-
-    const arrow = document.createElement("span");
-    arrow.className = "card-arrow";
-    arrow.appendChild(createArrowSvg());
-
-    article.appendChild(iconWrap);
-    article.appendChild(body);
-    article.appendChild(arrow);
-    link.appendChild(article);
-    grid.appendChild(link);
   }
 }
 
@@ -223,7 +208,7 @@ function setupDrawer() {
   const drawer = document.getElementById("navDrawer");
   const openBtn = document.getElementById("drawerOpen");
   const closeBtn = document.getElementById("drawerClose");
-  if (!drawer || !openBtn || !closeBtn) return { closeDrawer: () => {} };
+  if (!drawer || !openBtn || !closeBtn) return { openDrawer: () => {}, closeDrawer: () => {} };
 
   const scroller = drawer.querySelector(".Drawer-scroller");
   const sheet = drawer.querySelector(".Drawer-sheet");
@@ -282,116 +267,175 @@ function setupDrawer() {
     }
   });
 
-  document.querySelectorAll("[data-drawer-view]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const v = btn.getAttribute("data-drawer-view") || "chat";
-      setActiveView(v);
-      closeDrawer();
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    });
-  });
-
   return { openDrawer, closeDrawer };
 }
 
-async function refreshBackendStatus() {
-  const chip = document.getElementById("aiStatusChip");
-  const chipText = document.getElementById("aiStatusText");
-  const drawerAi = document.getElementById("drawerAiStatus");
-  const drawerCore = document.getElementById("drawerCoreStatus");
-  const drawerRag = document.getElementById("drawerRagStatus");
-  const subStatus = document.getElementById("chatSubStatus");
-  const mediaHint = document.getElementById("avatarMediaHint");
+function setAppMode(mode) {
+  const isChat = mode === "chat";
+  document.body.dataset.mode = isChat ? "chat" : "home";
 
+  const homeSection = document.getElementById("homeSection");
+  const chatSection = document.getElementById("chatSection");
+  const chipsRow = document.getElementById("promptChipsRow");
+  const headerResetBtn = document.getElementById("headerResetBtn");
+  const dock = document.getElementById("avatarDock");
+  const backdrop = document.getElementById("avatarZoomBackdrop");
+  const expandBtn = document.getElementById("avatarExpandBtn");
+
+  if (homeSection) homeSection.hidden = isChat;
+  if (chatSection) chatSection.hidden = !isChat;
+  if (chipsRow) chipsRow.hidden = isChat;
+  if (headerResetBtn) headerResetBtn.hidden = !isChat;
+
+  if (!isChat && dock) {
+    dock.classList.remove("is-expanded");
+    if (backdrop) backdrop.hidden = true;
+    if (expandBtn) expandBtn.setAttribute("aria-expanded", "false");
+  }
+}
+
+async function checkBackendHealth() {
+  const chip = document.getElementById("aiStatusChip");
+  const text = document.getElementById("aiStatusText");
   try {
     const r = await fetch(`${CHRISTY_API_BASE}/health`);
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const h = await r.json();
-    const ok = h.status === "ok" && h.model && h.model.loaded;
-    if (chip) chip.classList.toggle("is-online", ok);
-    if (chipText) chipText.textContent = ok ? "Christy Online" : "Loading Model...";
-    if (drawerAi) drawerAi.textContent = ok ? "Online (CPU Basic)" : "Starting...";
-    if (drawerRag && h.rag && h.rag.total_cards) {
-      drawerRag.textContent = `${h.rag.total_cards} kartu JKT48`;
-    }
-    if (subStatus && ok) {
-      subStatus.textContent = `Online • ${h.model.filename} • ${h.rag.total_cards} kartu RAG`;
-    }
-    if (mediaHint && h.avatar && h.avatar.proxy_enabled && !h.avatar.has_hf_token) {
-      mediaHint.textContent = "Portrait Mode";
+    const loaded = Boolean(h.status === "ok" && h.model && h.model.loaded);
+    if (chip) chip.classList.toggle("is-online", loaded);
+    if (text) text.textContent = loaded ? "Online" : "Memuat...";
+    if (h.model && h.model.filename) {
+      debugState.model = h.model.filename;
+      updateDebugPill();
     }
   } catch {
-    if (chipText) chipText.textContent = "Space Waking Up";
-    if (drawerAi) drawerAi.textContent = "Waking Up";
-  }
-
-  try {
-    const r2 = await fetch(`${CHRISTY_API_BASE}/api/ecosystem`);
-    if (r2.ok) {
-      const eco = await r2.json();
-      if (drawerCore) {
-        drawerCore.textContent = eco.core_alcsta && eco.core_alcsta.reachable ? "Online" : "Standby";
-      }
-    }
-  } catch {
-    if (drawerCore) drawerCore.textContent = "Standby";
+    if (chip) chip.classList.remove("is-online");
+    if (text) text.textContent = "Standby";
   }
 }
 
-function setupChatRoom() {
+function setupAvatarExpand() {
+  const dock = document.getElementById("avatarDock");
+  const btn = document.getElementById("avatarExpandBtn");
+  const backdrop = document.getElementById("avatarZoomBackdrop");
+  if (!dock || !btn || !backdrop) return;
+
+  function setExpanded(open) {
+    dock.classList.toggle("is-expanded", open);
+    backdrop.hidden = !open;
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    btn.setAttribute("aria-label", open ? "Kecilkan tampilan avatar" : "Perbesar tampilan avatar");
+    btn.title = open ? "Kecilkan avatar" : "Perbesar avatar";
+  }
+
+  btn.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    setExpanded(!dock.classList.contains("is-expanded"));
+  });
+
+  backdrop.addEventListener("click", () => setExpanded(false));
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && dock.classList.contains("is-expanded")) {
+      setExpanded(false);
+    }
+  });
+}
+
+function setupChatApp(closeDrawerFn) {
   const avatarBox = document.getElementById("christyAvatarBox");
-  const stateBadge = document.getElementById("avatarStateBadge");
-  const clipBadge = document.getElementById("avatarClipBadge");
-  const mediaHint = document.getElementById("avatarMediaHint");
   const messagesEl = document.getElementById("chatMessages");
   const form = document.getElementById("chatForm");
   const input = document.getElementById("chatInput");
   const sendBtn = document.getElementById("chatSendBtn");
-  const tapBtn = document.getElementById("btnQuickTap");
-  const resetBtn = document.getElementById("btnResetChat");
+  const inputPill = form;
 
   if (!avatarBox || !messagesEl || !form || !input || !sendBtn) return;
 
   const history = [];
   let isSending = false;
+  const supportsFieldSizing = CSS.supports("field-sizing", "content");
 
-  function appendMessage(role, text, metaText = "") {
+  function syncSendState() {
+    sendBtn.disabled = isSending || input.value.trim().length === 0;
+  }
+
+  function resizeTextarea() {
+    if (!supportsFieldSizing) {
+      input.style.height = "auto";
+      input.style.height = `${Math.min(136, input.scrollHeight)}px`;
+    }
+    if (inputPill) {
+      inputPill.classList.toggle("is-multiline", input.scrollHeight > 36 || input.value.includes("\n"));
+    }
+  }
+
+  function scrollChatToBottom() {
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
+  }
+
+  function appendUserMessage(text) {
+    const div = document.createElement("div");
+    div.className = "msg-user";
+    div.textContent = text;
+    messagesEl.appendChild(div);
+    scrollChatToBottom();
+    return div;
+  }
+
+  function appendBotMessage(initialText = "", showTyping = false) {
     const article = document.createElement("article");
-    article.className = "msg " + (role === "user" ? "msg-user" : "msg-bot");
+    article.className = "msg-bot";
 
-    const bubble = document.createElement("div");
-    bubble.className = "msg-bubble";
+    const img = document.createElement("img");
+    img.className = "msg-bot-avatar";
+    img.src = "pm/skin/ANGELINA_CHRISTY_LEGEND.jpg";
+    img.alt = "Christy AI";
+    img.width = 32;
+    img.height = 32;
+    img.decoding = "async";
+
+    const body = document.createElement("div");
+    body.className = "msg-bot-body";
 
     const p = document.createElement("p");
-    p.className = "msg-text";
-    p.textContent = text;
-    bubble.appendChild(p);
+    p.className = "msg-bot-text";
+    p.textContent = initialText;
+    if (showTyping && !initialText) p.hidden = true;
 
-    const meta = document.createElement("div");
-    meta.className = "msg-meta";
-    meta.textContent = metaText;
+    const typing = document.createElement("div");
+    typing.className = "typing-dots";
+    typing.setAttribute("aria-label", "Christy sedang mengetik");
+    for (let i = 0; i < 3; i += 1) {
+      typing.appendChild(document.createElement("span"));
+    }
+    typing.hidden = !showTyping;
 
-    article.appendChild(bubble);
-    article.appendChild(meta);
+    const debugEl = document.createElement("div");
+    debugEl.className = "msg-debug-line";
+    debugEl.hidden = true;
+
+    body.appendChild(typing);
+    body.appendChild(p);
+    body.appendChild(debugEl);
+    article.appendChild(img);
+    article.appendChild(body);
     messagesEl.appendChild(article);
-    messagesEl.scrollTop = messagesEl.scrollHeight;
-    return { article, textEl: p, metaEl: meta };
+    scrollChatToBottom();
+
+    return { article, textEl: p, typingEl: typing, debugEl };
   }
 
   async function triggerInstantTap() {
+    triggerAvatarRipple();
     try {
       const data = await avatar.tap();
-      appendMessage(
-        "bot",
-        data.reply,
-        `Tap instan (${data.latency_ms}ms) • ${data.yap} • ${data.react}`,
-      );
+      showTapMicroBubble(data.reply);
+      debugState.latencyMs = data.latency_ms;
+      debugState.tps = null;
+      debugState.rag = [];
+      updateDebugPill();
     } catch {
-      appendMessage(
-        "bot",
-        "Eh kaget aku! Server Christy lagi bangun bentar yaa, coba colek lagi beberapa detik lagi hehe.",
-        "Christy AI • waking up",
-      );
+      showTapMicroBubble("Eh kaget! Coba colek lagi bentar yaa hehe.");
     }
   }
 
@@ -400,13 +444,11 @@ function setupChatRoom() {
     cdnBase: `${CHRISTY_API_BASE}/avatar`,
     fallbackPoster: "pm/skin/ANGELINA_CHRISTY_LEGEND.jpg",
     onStateChange: (st, clip) => {
-      if (stateBadge) stateBadge.textContent = st;
-      if (clipBadge) clipBadge.textContent = clip || st;
+      debugState.state = st;
+      debugState.clip = clip || st;
+      updateDebugPill();
     },
     onTap: triggerInstantTap,
-    onMediaError: () => {
-      if (mediaHint) mediaHint.textContent = "Portrait Mode";
-    },
   });
 
   avatarBox.addEventListener("keydown", (ev) => {
@@ -416,37 +458,39 @@ function setupChatRoom() {
     }
   });
 
-  if (tapBtn) {
-    tapBtn.addEventListener("click", triggerInstantTap);
-  }
-
   async function submitMessage(rawText) {
     const text = rawText.trim();
     if (!text || isSending) return;
 
-    isSending = true;
-    sendBtn.disabled = true;
-    input.value = "";
-    input.style.height = "auto";
-    appendMessage("user", text, "Kamu");
+    // Transition smoothly from State A (Home/Linktree) -> State B (Active Chat)
+    if (document.body.dataset.mode !== "chat") {
+      setAppMode("chat");
+    }
 
-    const botNode = appendMessage("bot", "Christy lagi mikir sebentar yaa...", "Menghubungkan SSE...");
+    isSending = true;
+    input.value = "";
+    resizeTextarea();
+    syncSendState();
+
+    appendUserMessage(text);
+    const botNode = appendBotMessage("", true);
+
     try {
       const data = await avatar.sendChatStream(text, history, {
-        onStatus: (st) => {
-          if (st.phase === "queued") {
-            botNode.metaEl.textContent = "Menunggu antrean CPU...";
-          } else if (st.phase === "generating") {
-            botNode.metaEl.textContent = "Christy sedang mengetik...";
-          }
-        },
         onDelta: (_delta, fullReply) => {
-          botNode.textEl.textContent = fullReply;
-          messagesEl.scrollTop = messagesEl.scrollHeight;
+          if (fullReply) {
+            botNode.typingEl.hidden = true;
+            botNode.textEl.hidden = false;
+            botNode.textEl.textContent = fullReply;
+            scrollChatToBottom();
+          }
         },
       });
 
+      botNode.typingEl.hidden = true;
+      botNode.textEl.hidden = false;
       botNode.textEl.textContent = data.reply;
+
       history.push({ role: "user", content: text });
       history.push({
         role: "assistant",
@@ -454,40 +498,66 @@ function setupChatRoom() {
       });
       if (history.length > 10) history.splice(0, history.length - 10);
 
-      const parts = [`${data.latency_ms}ms`];
-      if (data.tokens_per_sec) parts.push(`${data.tokens_per_sec} t/s`);
-      if (data.rag_cards && data.rag_cards.length) {
-        parts.push(`RAG: ${data.rag_cards.map((c) => c.title.split("—")[0].trim()).slice(0, 2).join(", ")}`);
+      debugState.latencyMs = data.latency_ms;
+      debugState.tps = data.tokens_per_sec || null;
+      debugState.rag = (data.rag_cards || []).map((c) => c.id);
+      updateDebugPill();
+
+      if (IS_DEBUG) {
+        const dbg = [`clip=${data.yap}/${data.react}`, `${data.latency_ms}ms`];
+        if (data.tokens_per_sec) dbg.push(`${data.tokens_per_sec} t/s`);
+        if (debugState.rag.length) dbg.push(`rag=[${debugState.rag.join(", ")}]`);
+        botNode.debugEl.textContent = dbg.join(" • ");
+        botNode.debugEl.hidden = false;
       }
-      botNode.metaEl.textContent = parts.join(" • ");
+      scrollChatToBottom();
     } catch (err) {
+      botNode.typingEl.hidden = true;
+      botNode.textEl.hidden = false;
       botNode.textEl.textContent =
-        "Hehe maaf yaa server Christy lagi bangun/sibuk sebentar. Coba kirim lagi dalam beberapa detik yaa!";
-      botNode.metaEl.textContent = `Kendala koneksi (${err.message})`;
+        "Hehe maaf yaa server lagi bangun sebentar. Coba kirim pesan lagi beberapa detik lagi yaa!";
+      if (IS_DEBUG) {
+        botNode.debugEl.textContent = `error=${err.message}`;
+        botNode.debugEl.hidden = false;
+      }
     } finally {
       isSending = false;
-      sendBtn.disabled = false;
+      syncSendState();
       input.focus();
     }
   }
 
+  function resetToHome() {
+    history.length = 0;
+    messagesEl.textContent = "";
+    const bubble = document.getElementById("tapMicroBubble");
+    if (bubble) bubble.hidden = true;
+    setAppMode("home");
+    avatar.setState("idle");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    closeDrawerFn();
+    input.focus();
+  }
+
   let typingTimer;
   input.addEventListener("input", () => {
-    input.style.height = "auto";
-    input.style.height = `${Math.min(120, input.scrollHeight)}px`;
+    resizeTextarea();
+    syncSendState();
     avatar.onUserTyping(input.value.trim().length > 0);
     clearTimeout(typingTimer);
-    typingTimer = setTimeout(() => avatar.onUserTyping(false), 2800);
+    typingTimer = setTimeout(() => avatar.onUserTyping(false), 2600);
   });
 
-  // IME-safe Enter-to-submit (Modern Web Guidance: handles Chrome/Firefox isComposing + Safari keyCode 229)
+  // IME-safe Enter-to-submit (Chrome/Firefox isComposing + Safari keyCode 229 fallback)
   input.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
       if (event.isComposing || event.keyCode === 229) {
         return;
       }
-      form.requestSubmit();
+      if (!sendBtn.disabled) {
+        form.requestSubmit();
+      }
     }
   });
 
@@ -503,92 +573,72 @@ function setupChatRoom() {
     });
   });
 
-  if (resetBtn) {
-    resetBtn.addEventListener("click", () => {
-      history.length = 0;
-      messagesEl.textContent = "";
-      appendMessage(
-        "bot",
-        "Haloo! Obrolan baru dimulai yaa. Mau tanya apa ke Christy hari ini?",
-        "Christy AI • sesi baru",
-      );
-      avatar.setState("idle");
-      showToast("Riwayat chat direset");
+  const btnNewChatDrawer = document.getElementById("btnNewChatDrawer");
+  const headerResetBtn = document.getElementById("headerResetBtn");
+  const brandHomeBtn = document.getElementById("brandHomeBtn");
+  if (btnNewChatDrawer) btnNewChatDrawer.addEventListener("click", resetToHome);
+  if (headerResetBtn) headerResetBtn.addEventListener("click", resetToHome);
+  if (brandHomeBtn) {
+    brandHomeBtn.addEventListener("click", () => {
+      if (document.body.dataset.mode === "chat") {
+        resetToHome();
+      }
     });
+  }
+
+  syncSendState();
+}
+
+function setupDialogs(closeDrawerFn) {
+  const guideDialog = document.getElementById("guideDialog");
+  const btnGuide = document.getElementById("btnDrawerGuide");
+  const btnClose = document.getElementById("btnCloseDialog");
+  const btnShare = document.getElementById("btnDrawerShare");
+
+  if (btnShare) {
+    btnShare.addEventListener("click", async () => {
+      closeDrawerFn();
+      const url = window.location.origin + "/";
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast("Link galeryalcsta48.site disalin");
+      } catch {
+        showToast(url);
+      }
+    });
+  }
+
+  if (guideDialog && btnGuide && btnClose) {
+    btnGuide.addEventListener("click", () => {
+      closeDrawerFn();
+      guideDialog.showModal();
+    });
+    btnClose.addEventListener("click", () => guideDialog.close());
+
+    // Progressive light-dismiss fallback when dialog.closedBy is unsupported (Safari)
+    if (!("closedBy" in HTMLDialogElement.prototype)) {
+      const outside = (e) => {
+        const r = guideDialog.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      let pressedOutside = false;
+      guideDialog.addEventListener("pointerdown", (e) => {
+        pressedOutside = outside(e);
+      });
+      guideDialog.addEventListener("pointerup", (e) => {
+        if (pressedOutside && outside(e)) guideDialog.close();
+      });
+    }
   }
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  renderCards("all");
-  const { closeDrawer } = setupDrawer();
-  setupChatRoom();
-  refreshBackendStatus();
-
-  if (window.location.hash === "#menu") {
-    setActiveView("menu");
-  } else {
-    setActiveView("chat");
-  }
-
-  document.querySelectorAll("[data-switch-view]").forEach((el) => {
-    el.addEventListener("click", (ev) => {
-      const v = el.getAttribute("data-switch-view") || "chat";
-      if (el.tagName === "A") ev.preventDefault();
-      setActiveView(v);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    });
-  });
-
-  const filterBar = document.getElementById("filterBar");
-  if (filterBar) {
-    filterBar.addEventListener("click", (ev) => {
-      const btn = ev.target.closest(".filter-pill");
-      if (!btn) return;
-      const key = btn.getAttribute("data-filter") || "all";
-      filterBar.querySelectorAll(".filter-pill").forEach((b) => {
-        const active = b === btn;
-        b.classList.toggle("is-active", active);
-        b.setAttribute("aria-pressed", active ? "true" : "false");
-      });
-      renderCards(key);
-    });
-  }
-
-  async function copyShareLink() {
-    const url = window.location.origin + "/";
-    try {
-      await navigator.clipboard.writeText(url);
-      showToast("Link galeryalcsta48.site disalin!");
-    } catch {
-      showToast(url);
-    }
-  }
-
-  const btnShare = document.getElementById("btnShareHub");
-  const btnDrawerShare = document.getElementById("btnDrawerShare");
-  if (btnShare) btnShare.addEventListener("click", copyShareLink);
-  if (btnDrawerShare) {
-    btnDrawerShare.addEventListener("click", () => {
-      closeDrawer();
-      copyShareLink();
-    });
-  }
-
-  const dialog = document.getElementById("guideDialog");
-  const btnOpen = document.getElementById("btnGuideDialog");
-  const btnDrawerGuide = document.getElementById("btnDrawerGuide");
-  const btnClose = document.getElementById("btnCloseDialog");
-  if (dialog && btnClose) {
-    if (btnOpen) btnOpen.addEventListener("click", () => dialog.showModal());
-    if (btnDrawerGuide) {
-      btnDrawerGuide.addEventListener("click", () => {
-        closeDrawer();
-        dialog.showModal();
-      });
-    }
-    btnClose.addEventListener("click", () => dialog.close());
-    dialog.addEventListener("click", (e) => {
-      if (e.target === dialog) dialog.close();
-    });
-  }
+  const { openDrawer, closeDrawer } = setupDrawer();
+  renderLinktreeAndDrawer(openDrawer);
+  setupAvatarExpand();
+  setupChatApp(closeDrawer);
+  setupDialogs(closeDrawer);
+  setAppMode("home");
+  checkBackendHealth();
+  updateDebugPill();
 });
