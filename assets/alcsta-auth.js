@@ -1,54 +1,90 @@
 // assets/alcsta-auth.js — Official Alcsta48 Google OAuth 2.0 Client (via https://api.alcstamall.my.id)
-// Security contract: zero client secrets, full-page redirect to /api/auth/google/start,
-// immediate history.replaceState hash stripping, Authorization: Bearer + credentials: 'omit'.
+// Contract: return_to=window.location.origin & return_hash=..., strip #google_token via history.replaceState,
+// Authorization: Bearer <alcsta_token> with credentials: 'omit'.
 (() => {
-  const API = "https://api.alcstamall.my.id";
+  const ALCSTA_API_BASE = window.ALCSTA_API_BASE || "https://api.alcstamall.my.id";
   const TOKEN_KEY = "alcsta_token";
 
   function formatRupiah(num) {
     return "Rp " + Number(num || 0).toLocaleString("id-ID");
   }
 
-  function handleOAuthCallbackHash() {
-    if (!window.location.hash) return null;
-    const params = new URLSearchParams(window.location.hash.slice(1));
+  function parseOAuthHash() {
+    const rawHash = window.location.hash || "";
+    if (!rawHash || rawHash === "#") return null;
+    const withoutHash = rawHash.slice(1);
+    let prefix = "";
+    let queryPart = withoutHash;
+
+    // Supports BOTH #google_token=<TOKEN> AND #<return_hash>?google_token=<TOKEN>
+    const qIdx = withoutHash.indexOf("?");
+    if (qIdx !== -1) {
+      prefix = withoutHash.slice(0, qIdx).trim();
+      queryPart = withoutHash.slice(qIdx + 1);
+    }
+
+    const params = new URLSearchParams(queryPart);
     const token = params.get("google_token");
     const err = params.get("google_error");
-    if (token || err) {
-      history.replaceState(null, "", window.location.pathname + window.location.search);
-    }
+    if (!token && !err) return null;
+
+    // Immediately strip token/error from address bar & history
+    const cleanUrl = window.location.pathname + window.location.search + (prefix && prefix !== "pm" ? `#${prefix}` : "");
+    history.replaceState(null, "", cleanUrl);
+
     if (err) {
-      return { error: err };
+      return { error: err, prefix };
     }
     if (token) {
-      localStorage.setItem(TOKEN_KEY, token);
-      return { token };
+      try { localStorage.setItem(TOKEN_KEY, token); } catch (_) {}
+      return { token, prefix };
     }
     return null;
   }
 
-  function loginWithGoogle() {
-    const redirectUri = encodeURIComponent(window.location.origin + window.location.pathname);
-    window.location.href = `${API}/api/auth/google/start?redirect_uri=${redirectUri}`;
+  function loginWithGoogle(returnHash = "") {
+    const safeHash = String(returnHash || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32);
+    const returnTo = encodeURIComponent(window.location.origin);
+    window.location.href = `${ALCSTA_API_BASE}/api/auth/google/start?return_to=${returnTo}&return_hash=${encodeURIComponent(safeHash)}`;
   }
 
-  function logout() {
-    localStorage.removeItem(TOKEN_KEY);
-    renderAuthSlot(null);
+  async function logout() {
+    const token = localStorage.getItem(TOKEN_KEY);
+    try { localStorage.removeItem(TOKEN_KEY); } catch (_) {}
+    if (token) {
+      fetch(`${ALCSTA_API_BASE}/api/auth/logout`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        credentials: "omit",
+      }).catch(() => {});
+    }
+    renderAuthSlot(null, true);
     window.dispatchEvent(new CustomEvent("alcsta-auth-changed", { detail: { user: null } }));
   }
 
+  async function isGoogleEnabled() {
+    try {
+      const r = await fetch(`${ALCSTA_API_BASE}/api/auth/google/config`, { credentials: "omit" });
+      if (!r.ok) return true;
+      const d = await r.json();
+      return Boolean(d && d.ok && d.enabled);
+    } catch (_) {
+      return true;
+    }
+  }
+
   async function fetchCurrentUser() {
-    const token = localStorage.getItem(TOKEN_KEY);
+    let token = "";
+    try { token = localStorage.getItem(TOKEN_KEY) || ""; } catch (_) {}
     if (!token) return null;
     try {
-      const resp = await fetch(`${API}/api/wallet/me`, {
+      const resp = await fetch(`${ALCSTA_API_BASE}/api/wallet/me`, {
         method: "GET",
         headers: { Authorization: `Bearer ${token}` },
         credentials: "omit",
       });
       if (resp.status === 401) {
-        localStorage.removeItem(TOKEN_KEY);
+        try { localStorage.removeItem(TOKEN_KEY); } catch (_) {}
         return null;
       }
       if (!resp.ok) return null;
@@ -59,12 +95,13 @@
     }
   }
 
-  function renderAuthSlot(user) {
+  function renderAuthSlot(user, googleEnabled = true) {
     const slot = document.getElementById("alcstaAuthSlot");
     if (!slot) return;
     slot.textContent = "";
 
     if (!user) {
+      if (!googleEnabled) return;
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "oauth-login-btn";
@@ -75,7 +112,7 @@
         `<path fill="#FBBC05" d="M5.1 14.1c-.2-.7-.4-1.4-.4-2.1s.2-1.4.4-2.1V6.8H1.2C.4 8.4 0 10.1 0 12s.4 3.6 1.2 5.2l3.9-3.1z"/>` +
         `<path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.3 0 3.2 2.8 1.2 6.8l3.9 3.1C6.1 7 8.8 4.8 12 4.8z"/>` +
         `</svg><span>Masuk</span>`;
-      btn.addEventListener("click", loginWithGoogle);
+      btn.addEventListener("click", () => loginWithGoogle(""));
       slot.appendChild(btn);
       return;
     }
@@ -102,14 +139,20 @@
   }
 
   window.AlcstaAuth = {
+    API_BASE: ALCSTA_API_BASE,
     loginWithGoogle,
     logout,
     fetchCurrentUser,
-    getToken: () => localStorage.getItem(TOKEN_KEY),
+    getToken: () => { try { return localStorage.getItem(TOKEN_KEY) || ""; } catch (_) { return ""; } },
   };
 
   window.addEventListener("DOMContentLoaded", async () => {
-    const cb = handleOAuthCallbackHash();
+    const cb = parseOAuthHash();
+    if (cb && cb.token && cb.prefix === "pm") {
+      // Returned from Google login initiated inside PM GO! -> forward back to /pm/ seamlessly
+      window.location.replace("/pm/");
+      return;
+    }
     if (cb && cb.error) {
       const toastEl = document.getElementById("toastLive");
       if (toastEl) {
@@ -118,8 +161,8 @@
         setTimeout(() => toastEl.classList.remove("is-visible"), 3200);
       }
     }
-    const user = await fetchCurrentUser();
-    renderAuthSlot(user);
+    const [enabled, user] = await Promise.all([isGoogleEnabled(), fetchCurrentUser()]);
+    renderAuthSlot(user, enabled);
     window.dispatchEvent(new CustomEvent("alcsta-auth-changed", { detail: { user } }));
   });
 })();

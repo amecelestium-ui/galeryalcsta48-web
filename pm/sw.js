@@ -1,5 +1,5 @@
-const SHELL_CACHE = "pmgo-shell-v3";
-const SHELL_ASSETS = ["./", "index.html", "style.css?v=2.1", "app.js?v=2.1", "pm-go-logo.png", "icon-192.png", "favicon.png"];
+const SHELL_CACHE = "pmgo-shell-v4";
+const SHELL_ASSETS = ["./", "index.html", "style.css?v=2.1", "app.js?v=2.2", "pm-go-logo.png", "icon-192.png", "favicon.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(SHELL_CACHE).then((c) => c.addAll(SHELL_ASSETS)).catch(() => {}));

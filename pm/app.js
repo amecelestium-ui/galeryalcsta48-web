@@ -191,9 +191,11 @@ function mediaFullUrl(msgId, download = false) {
 // AUTH FLOWS (Password, OTP, Alcsta48 Google OAuth Token Exchange)
 // ------------------------------------------------------------------
 async function tryAlcstaOAuthHashOrToken() {
-  // 1. Handle redirect callback hash: #google_token=<jwt>
+  // 1. Handle redirect callback hash: #google_token=<jwt> or #pm?google_token=<jwt>
   if (window.location.hash) {
-    const params = new URLSearchParams(window.location.hash.slice(1));
+    const raw = window.location.hash.slice(1);
+    const qIdx = raw.indexOf("?");
+    const params = new URLSearchParams(qIdx !== -1 ? raw.slice(qIdx + 1) : raw);
     const tok = params.get("google_token");
     const err = params.get("google_error");
     if (tok || err) {
@@ -236,19 +238,21 @@ async function exchangeAlcstaToken(alcstaToken) {
 
 function startGoogleOAuthRedirect() {
   const existing = localStorage.getItem("alcsta_token");
+  const goStart = () => {
+    const returnTo = encodeURIComponent(window.location.origin);
+    window.location.href = `${OAUTH_API}/api/auth/google/start?return_to=${returnTo}&return_hash=pm`;
+  };
   if (existing) {
     exchangeAlcstaToken(existing).then((ok) => {
       if (ok) bootAuthenticatedApp();
       else {
         localStorage.removeItem("alcsta_token");
-        const redirectUri = encodeURIComponent(window.location.origin + window.location.pathname);
-        window.location.href = `${OAUTH_API}/api/auth/google/start?redirect_uri=${redirectUri}`;
+        goStart();
       }
     });
     return;
   }
-  const redirectUri = encodeURIComponent(window.location.origin + window.location.pathname);
-  window.location.href = `${OAUTH_API}/api/auth/google/start?redirect_uri=${redirectUri}`;
+  goStart();
 }
 
 // ------------------------------------------------------------------
