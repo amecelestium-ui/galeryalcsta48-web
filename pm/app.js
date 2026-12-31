@@ -729,7 +729,7 @@ function renderShopPackages() {
   grid.textContent = "";
   const pkgs = state.pricing?.packages || [
     { id: "single_pm", name: "1 Member (30 Hari)", price: 4000, quota: 1 },
-    { id: "pm_all", name: "All 58 Member (30 Hari)", price: 35000, quota: "ALL" },
+    { id: "pm_all", name: "All 58 Member (30 Hari)", price: 45000, quota: "ALL" },
   ];
   for (const pkg of pkgs) {
     const btn = document.createElement("button");
