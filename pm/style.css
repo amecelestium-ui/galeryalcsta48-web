@@ -464,6 +464,8 @@ img, video { max-width: 100%; display: block; }
   display: grid;
   grid-template-columns: 42px minmax(0, 1fr);
   gap: 0.75rem;
+  content-visibility: auto;
+  contain-intrinsic-size: 160px;
 }
 .pm-card-avatar {
   width: 42px;

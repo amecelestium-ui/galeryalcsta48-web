@@ -76,6 +76,8 @@ const state = {
   activeMember: localStorage.getItem(ACTIVE_MEMBER_STORAGE) || "Christy",
   messages: [],
   oldestMsgId: 0,
+  hasMore: false,
+  isLoadingMore: false,
   stats: { likes: {}, comments: {}, myLikes: new Set(), savedIds: new Set() },
   ws: null,
   wsTimer: null,
@@ -383,6 +385,24 @@ function renderSubPills() {
   }
 }
 
+function isProfilePhotoMsg(msg) {
+  const t = String(msg?.text || "").toLowerCase();
+  return t.includes("foto profil") || t.includes("photo profil") || t.includes("profile photo") || t.includes("foto profile");
+}
+
+// Viewport-lazy photo loader so rendering 1000+ messages only fetches visible thumbnails!
+const lazyImgObserver = "IntersectionObserver" in window
+  ? new IntersectionObserver((entries, obs) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        const img = e.target;
+        const url = img.dataset.previewUrl;
+        obs.unobserve(img);
+        if (url) loadCachedMediaUrl(url).then((u) => { img.src = u; });
+      }
+    }, { rootMargin: "600px 0px" })
+  : null;
+
 function buildMessageCard(msg, memberName) {
   const card = document.createElement("article");
   card.className = "pm-card";
@@ -445,7 +465,12 @@ function buildMessageCard(msg, memberName) {
       img.alt = `Foto ${memberName}`;
       img.loading = "lazy";
       const preview = mediaPreviewUrl(msg.id);
-      loadCachedMediaUrl(preview).then((u) => { img.src = u; });
+      if (lazyImgObserver) {
+        img.dataset.previewUrl = preview;
+        lazyImgObserver.observe(img);
+      } else {
+        loadCachedMediaUrl(preview).then((u) => { img.src = u; });
+      }
       img.addEventListener("click", () => openLightbox(msg.id, memberName, "photo"));
       frame.appendChild(img);
     }
@@ -500,7 +525,7 @@ function buildMessageCard(msg, memberName) {
 function renderFeedStream(append = false, newItems = null) {
   const el = $("feedStream");
   if (!el) return;
-  const items = newItems || state.messages;
+  const items = (newItems || state.messages).filter((m) => !isProfilePhotoMsg(m));
   if (!append) el.textContent = "";
   if (!items.length && !append) {
     const empty = document.createElement("div");
@@ -513,29 +538,40 @@ function renderFeedStream(append = false, newItems = null) {
     el.appendChild(empty);
     return;
   }
+  const frag = document.createDocumentFragment();
   for (const m of items) {
-    el.appendChild(buildMessageCard(m, state.activeMember));
+    frag.appendChild(buildMessageCard(m, state.activeMember));
   }
+  el.appendChild(frag);
 }
 
 async function fetchBatchStats(ids) {
   if (!ids.length) return;
-  const { data } = await apiPost("/pm/batch-stats", { message_ids: ids });
-  if (!data.ok) return;
-  Object.assign(state.stats.likes, data.likes || {});
-  Object.assign(state.stats.comments, data.comments || {});
-  (data.my_likes || []).forEach((id) => state.stats.myLikes.add(id));
-  (data.saved_ids || []).forEach((id) => state.stats.savedIds.add(id));
+  for (let i = 0; i < ids.length; i += 200) {
+    const chunk = ids.slice(i, i + 200);
+    const { data } = await apiPost("/pm/batch-stats", { message_ids: chunk });
+    if (!data.ok) continue;
+    Object.assign(state.stats.likes, data.likes || {});
+    Object.assign(state.stats.comments, data.comments || {});
+    (data.my_likes || []).forEach((id) => state.stats.myLikes.add(id));
+    (data.saved_ids || []).forEach((id) => state.stats.savedIds.add(id));
+  }
 }
 
 async function selectMember(name, offsetId = 0) {
+  if (offsetId > 0 && state.isLoadingMore) return;
   const clean = name.replace(/^PM\s+/i, "").trim();
-  state.activeMember = clean;
-  localStorage.setItem(ACTIVE_MEMBER_STORAGE, clean);
-  if ($("activeMemberAvatar")) $("activeMemberAvatar").src = memberAvatarUrl(clean);
-  if ($("activeMemberTitle")) $("activeMemberTitle").textContent = `PM ${clean}`;
-  if ($("activeMemberSub")) $("activeMemberSub").textContent = isSubscribed(clean) ? "Langganan Aktif • Realtime" : "Terkunci • Rp 4.000 / 30 hari";
-  renderStoryStrip();
+  const PAGE_LIMIT = 1000;
+  if (offsetId === 0) {
+    state.activeMember = clean;
+    state.hasMore = false;
+    state.isLoadingMore = false;
+    localStorage.setItem(ACTIVE_MEMBER_STORAGE, clean);
+    if ($("activeMemberAvatar")) $("activeMemberAvatar").src = memberAvatarUrl(clean);
+    if ($("activeMemberTitle")) $("activeMemberTitle").textContent = `PM ${clean}`;
+    if ($("activeMemberSub")) $("activeMemberSub").textContent = isSubscribed(clean) ? "Langganan Aktif • Realtime" : "Terkunci • Rp 4.000 / 30 hari";
+    renderStoryStrip();
+  }
 
   const stream = $("feedStream");
   if (!isSubscribed(clean)) {
@@ -557,36 +593,59 @@ async function selectMember(name, offsetId = 0) {
     return;
   }
 
+  state.isLoadingMore = true;
   if (offsetId === 0) {
-    stream.innerHTML = `<div class="empty-state"><p>Memuat pesan ${clean}...</p></div>`;
+    stream.innerHTML = `<div class="empty-state"><p>Memuat hingga 1.000 pesan ${clean}...</p></div>`;
+  } else if ($("btnLoadOlder")) {
+    $("btnLoadOlder").textContent = "Memuat pesan lebih lama...";
+    $("btnLoadOlder").disabled = true;
   }
 
-  const { data } = await apiPost("/pm/getpmmessages", {
-    folder_name: `PM ${clean}`,
-    offset_id: offsetId,
-    limit: 35,
-  });
+  try {
+    const { data } = await apiPost("/pm/getpmmessages", {
+      folder_name: `PM ${clean}`,
+      offset_id: offsetId,
+      limit: PAGE_LIMIT,
+    });
 
-  if (!data.ok) {
-    stream.innerHTML = `<div class="empty-state"><h3>${data.msg || "Gagal memuat pesan"}</h3></div>`;
-    return;
-  }
-
-  const msgs = data.messages || [];
-  await fetchBatchStats(msgs.map((m) => m.id));
-
-  if (offsetId === 0) {
-    state.messages = msgs;
-    renderFeedStream(false);
-    if (msgs.length) {
-      markRead(`PM ${clean}`, msgs[0].id);
+    if (!data.ok) {
+      if (offsetId === 0) {
+        stream.innerHTML = `<div class="empty-state"><h3>${data.msg || "Gagal memuat pesan"}</h3></div>`;
+      }
+      return;
     }
-  } else {
-    state.messages = state.messages.concat(msgs);
-    renderFeedStream(true, msgs);
+
+    const msgs = (data.messages || []).filter((m) => !isProfilePhotoMsg(m));
+    await fetchBatchStats(msgs.slice(0, 200).map((m) => m.id));
+    if (msgs.length > 200) {
+      // Load remaining stats asynchronously without blocking initial render
+      fetchBatchStats(msgs.slice(200).map((m) => m.id));
+    }
+
+    if (offsetId === 0) {
+      state.messages = msgs;
+      renderFeedStream(false);
+      if (msgs.length) {
+        markRead(`PM ${clean}`, msgs[0].id);
+      }
+      if ($("activeMemberSub")) $("activeMemberSub").textContent = `${msgs.length} pesan dimuat • Realtime`;
+    } else {
+      const existingIds = new Set(state.messages.map((x) => x.id));
+      const uniqueNew = msgs.filter((m) => !existingIds.has(m.id));
+      state.messages = state.messages.concat(uniqueNew);
+      renderFeedStream(true, uniqueNew);
+      if ($("activeMemberSub")) $("activeMemberSub").textContent = `${state.messages.length} pesan dimuat • Realtime`;
+    }
+    state.oldestMsgId = msgs.length ? msgs[msgs.length - 1].id : state.oldestMsgId;
+    state.hasMore = Boolean(data.has_more ?? (msgs.length >= PAGE_LIMIT));
+    if ($("feedLoadMoreWrap")) $("feedLoadMoreWrap").hidden = !state.hasMore;
+  } finally {
+    state.isLoadingMore = false;
+    if ($("btnLoadOlder")) {
+      $("btnLoadOlder").textContent = "Muat 1.000 pesan lebih lama";
+      $("btnLoadOlder").disabled = false;
+    }
   }
-  state.oldestMsgId = msgs.length ? msgs[msgs.length - 1].id : 0;
-  if ($("feedLoadMoreWrap")) $("feedLoadMoreWrap").hidden = msgs.length < 35;
 }
 
 function markRead(folderName, lastId) {
@@ -1046,8 +1105,17 @@ function initEvents() {
 
   $("btnRefreshFeed")?.addEventListener("click", () => selectMember(state.activeMember, 0));
   $("btnLoadOlder")?.addEventListener("click", () => {
-    if (state.oldestMsgId > 0) selectMember(state.activeMember, state.oldestMsgId);
+    if (state.oldestMsgId > 0 && !state.isLoadingMore) selectMember(state.activeMember, state.oldestMsgId);
   });
+
+  // Automatic Infinite Scroll: auto-load next 1,000 older messages when scrolling near bottom!
+  window.addEventListener("scroll", () => {
+    if ($("viewFeed")?.hidden || !state.hasMore || state.isLoadingMore || state.oldestMsgId <= 0) return;
+    const distFromBottom = document.documentElement.scrollHeight - (window.scrollY + window.innerHeight);
+    if (distFromBottom < 480) {
+      selectMember(state.activeMember, state.oldestMsgId);
+    }
+  }, { passive: true });
 
   let searchDebounce;
   $("feedSearchInput")?.addEventListener("input", () => {
