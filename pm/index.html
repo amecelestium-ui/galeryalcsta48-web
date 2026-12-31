@@ -1,1068 +1,361 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Alcsta Privat Message (APM) — Standalone VIP Portal</title>
-    
-    <!-- PWA & Mobile Icons -->
-    <link rel="icon" type="image/png" href="favicon.png">
-    <link rel="apple-touch-icon" href="icon-192.png">
-    <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#f8fafc">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
-
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    
-    <!-- Authentic White Glassmorphism Stylesheet -->
-    <link rel="stylesheet" href="style.css?v=50.0">
-<script src="https://accounts.google.com/gsi/client" async defer></script>
-    <!-- PWA Immediate Service Worker Registration -->
-    <script>
-        if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
-            navigator.serviceWorker.register('/pm/sw.js', { scope: '/pm/' })
-                .then(function(reg) {
-                    console.log('[CPM PWA] Service Worker registered immediately:', reg.scope);
-                })
-                .catch(function(err) {
-                    console.warn('[CPM PWA] Service Worker registration failed:', err);
-                });
-        }
-    </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <title>PM GO! — by Alcsta48 GO!</title>
+  <meta name="description" content="PM GO! by Alcsta48 GO! — Feed & Private Message JKT48 super cepat, ringan, dan real-time.">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=2.0">
 </head>
 <body>
-    <audio id="cpmBgmAudio" loop preload="auto">
-        <source src="bgm/bgmusik.mp3" type="audio/mpeg">
-    </audio>
-
-    <!-- 0. AMBIENT CANVASES & WALLPAPERS -->
-    <canvas id="ambient-canvas"></canvas>
-    <canvas id="star-canvas" aria-hidden="true"></canvas>
-    <video id="cpmGlobalVideoBg" class="cpm-global-video-bg" autoplay loop muted playsinline style="display:none;"></video>
-    <div id="chatWallpaperBg" class="chat-wallpaper-bg" aria-hidden="true"></div>
-
-    <!-- SVG DEFS FOR GLOWING ANGELIC WINGS -->
-    <svg style="position: absolute; width: 0; height: 0; overflow: hidden;" aria-hidden="true">
-        <defs>
-            <linearGradient id="wingGradLeft" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95" />
-                <stop offset="60%" stop-color="#93c5fd" stop-opacity="0.8" />
-                <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.6" />
-            </linearGradient>
-            <linearGradient id="wingGradRight" x1="100%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95" />
-                <stop offset="60%" stop-color="#93c5fd" stop-opacity="0.8" />
-                <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.6" />
-            </linearGradient>
-            <linearGradient id="goldWingLeft" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#fffbeb" stop-opacity="0.98" />
-                <stop offset="60%" stop-color="#fde047" stop-opacity="0.85" />
-                <stop offset="100%" stop-color="#eab308" stop-opacity="0.7" />
-            </linearGradient>
-            <linearGradient id="goldWingRight" x1="100%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#fffbeb" stop-opacity="0.98" />
-                <stop offset="60%" stop-color="#fde047" stop-opacity="0.85" />
-                <stop offset="100%" stop-color="#eab308" stop-opacity="0.7" />
-            </linearGradient>
-            <linearGradient id="dreamWingLeft" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.98"/>
-                <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.88"/>
-                <stop offset="100%" stop-color="#0284c7" stop-opacity="0.75"/>
-            </linearGradient>
-            <linearGradient id="dreamWingRight" x1="100%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.98"/>
-                <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.88"/>
-                <stop offset="100%" stop-color="#0284c7" stop-opacity="0.75"/>
-            </linearGradient>
-            <linearGradient id="passionWingLeft" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#ffedd5" stop-opacity="0.98"/>
-                <stop offset="50%" stop-color="#fb923c" stop-opacity="0.88"/>
-                <stop offset="100%" stop-color="#ea580c" stop-opacity="0.75"/>
-            </linearGradient>
-            <linearGradient id="passionWingRight" x1="100%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#ffedd5" stop-opacity="0.98"/>
-                <stop offset="50%" stop-color="#fb923c" stop-opacity="0.88"/>
-                <stop offset="100%" stop-color="#ea580c" stop-opacity="0.75"/>
-            </linearGradient>
-            <linearGradient id="loveWingLeft" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#fdf2f8" stop-opacity="0.98"/>
-                <stop offset="50%" stop-color="#f472b6" stop-opacity="0.88"/>
-                <stop offset="100%" stop-color="#db2777" stop-opacity="0.75"/>
-            </linearGradient>
-            <linearGradient id="loveWingRight" x1="100%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#fdf2f8" stop-opacity="0.98"/>
-                <stop offset="50%" stop-color="#f472b6" stop-opacity="0.88"/>
-                <stop offset="100%" stop-color="#db2777" stop-opacity="0.75"/>
-            </linearGradient>
-        </defs>
-    </svg>
-
-    <!-- ==============================================================
-         STAGE 0: CINEMATIC SPLASH / LOADING SCREEN
-         ============================================================== -->
-    <!-- ==============================================================
-         STAGE 0: CINEMATIC SPLASH / LOADING SCREEN (6 LOGOS 3D ORBIT)
-         ============================================================== -->
-    <div id="splashScreen" class="screen-view screen-visible">
-        <div class="splash-saturn-stage">
-            <div class="splash-logo-container" id="splashCpmLogo">
-                <div class="splash-aura-glow"></div>
-                <div class="splash-pulse-ring"></div>
-                <img src="icon-192.png" alt="CPM Logo" class="splash-logo-img" id="splashLogoImg" onerror="this.onerror=null; this.src='logo.png';">
-            </div>
-
-            <!-- 6 LOGOS 3D ORBIT RING (MUNCUL PADA DETIK 0.4 SETELAH BERKEDUT & MUTER 3 DETIK) -->
-            <div class="saturn-ring-orbit-6" id="splashOrbitRing">
-                <!-- JEJAK COSMIC TIPIS DI JALUR ORBIT -->
-                <div class="cosmic-orbit-track" aria-hidden="true">
-                    <div class="cosmic-trail-dust"></div>
-                </div>
-                <!-- 1. Team KIII -->
-                <div class="orbit-item-6 orbit-kii" title="Team KIII">
-                    <div class="orbit-aura aura-kii"></div>
-                    <img src="web asset/kii.png?v=40.0" alt="KIII" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'><circle cx=\'50\' cy=\'50\' r=\'45\' fill=\'%23eab308\'/><text x=\'50%\' y=\'58%\' text-anchor=\'middle\' fill=\'white\' font-size=\'26\' font-weight=\'bold\'>KIII</text></svg>';">
-                </div>
-                <!-- 2. Team T -->
-                <div class="orbit-item-6 orbit-t" title="Team T">
-                    <div class="orbit-aura aura-t"></div>
-                    <img src="web asset/t.png?v=40.0" alt="Team T" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'><circle cx=\'50\' cy=\'50\' r=\'45\' fill=\'%23ec4899\'/><text x=\'50%\' y=\'58%\' text-anchor=\'middle\' fill=\'white\' font-size=\'30\' font-weight=\'bold\'>T</text></svg>';">
-                </div>
-                <!-- 3. Team J -->
-                <div class="orbit-item-6 orbit-j" title="Team J">
-                    <div class="orbit-aura aura-j"></div>
-                    <img src="web asset/j.png?v=40.0" alt="Team J" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'><circle cx=\'50\' cy=\'50\' r=\'45\' fill=\'%23ef4444\'/><text x=\'50%\' y=\'58%\' text-anchor=\'middle\' fill=\'white\' font-size=\'30\' font-weight=\'bold\'>J</text></svg>';">
-                </div>
-                <!-- 4. Team Passion -->
-                <div class="orbit-item-6 orbit-passion" title="Passion">
-                    <div class="orbit-aura aura-passion"></div>
-                    <img src="web asset/Passion.png?v=40.0" alt="Passion" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'><circle cx=\'50\' cy=\'50\' r=\'45\' fill=\'%23f97316\'/><text x=\'50%\' y=\'58%\' text-anchor=\'middle\' fill=\'white\' font-size=\'24\' font-weight=\'bold\'>🔥</text></svg>';">
-                </div>
-                <!-- 5. Team Love -->
-                <div class="orbit-item-6 orbit-love" title="Love">
-                    <div class="orbit-aura aura-love"></div>
-                    <img src="web asset/love.png?v=40.0" alt="Love" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'><circle cx=\'50\' cy=\'50\' r=\'45\' fill=\'#f472b6\'/><text x=\'50%\' y=\'58%\' text-anchor=\'middle\' fill=\'white\' font-size=\'24\' font-weight=\'bold\'>💖</text></svg>';">
-                </div>
-                <!-- 6. Team Dream -->
-                <div class="orbit-item-6 orbit-dream" title="Dream">
-                    <div class="orbit-aura aura-dream"></div>
-                    <img src="web asset/dream.png?v=40.0" alt="Dream" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'><circle cx=\'50\' cy=\'50\' r=\'45\' fill=\'%230ea5e9\'/><text x=\'50%\' y=\'58%\' text-anchor=\'middle\' fill=\'white\' font-size=\'24\' font-weight=\'bold\'>✨</text></svg>';">
-                </div>
-            </div>
+  <!-- AUTH VIEW (Shown when signed out) -->
+  <main id="authScreen" class="auth-screen" hidden>
+    <div class="auth-card">
+      <div class="auth-brand">
+        <img src="pm-go-logo.png" alt="PM GO!" width="68" height="68" class="auth-logo">
+        <div>
+          <h1 class="auth-title">PM GO!</h1>
+          <p class="auth-sub">by Alcsta48 GO! &bull; Private Message Feed</p>
         </div>
-        
-        <div id="splashBrandSection" class="splash-brand-section">
-            <div class="splash-brand-title" id="splashBrandTitle">
-                <span>ALCSTA</span>
-                <span class="collab-x">✕</span>
-                <span class="shinistrus-calligraphy">ShinistrusPay</span>
-            </div>
-            <div class="splash-subtitle" id="splashSubtitle">Alcsta Privat Message (APM) — VIP Archive</div>
+      </div>
 
-            <div class="splash-progress-track" id="splashProgressTrack">
-                <div class="splash-progress-bar" id="splashProgressBar"></div>
+      <div class="auth-tabs" role="tablist" aria-label="Metode masuk">
+        <button type="button" class="auth-tab is-active" data-auth-tab="password" role="tab" aria-selected="true">ID Telegram</button>
+        <button type="button" class="auth-tab" data-auth-tab="otp" role="tab" aria-selected="false">Kode OTP</button>
+      </div>
+
+      <div id="authAlert" class="auth-alert" role="alert" hidden></div>
+
+      <!-- Password Form -->
+      <form id="loginPasswordForm" class="auth-form">
+        <label class="field">
+          <span>ID Telegram</span>
+          <input id="inpUserId" type="text" inputmode="numeric" autocomplete="username" placeholder="Contoh: 1297064445" required>
+        </label>
+        <label class="field">
+          <span>Password Akun</span>
+          <input id="inpPassword" type="password" autocomplete="current-password" placeholder="Masukkan password dari /regis" required>
+        </label>
+        <button type="submit" id="btnLoginPass" class="btn-primary btn-block">Masuk ke PM GO!</button>
+      </form>
+
+      <!-- OTP Form -->
+      <form id="loginOtpForm" class="auth-form" hidden>
+        <label class="field">
+          <span>ID Telegram</span>
+          <input id="inpOtpUserId" type="text" inputmode="numeric" placeholder="Masukkan ID Telegram angka" required>
+        </label>
+        <div class="otp-row">
+          <input id="inpOtpCode" type="text" inputmode="numeric" maxlength="6" placeholder="Kode OTP 6 digit">
+          <button type="button" id="btnRequestOtp" class="btn-outline">Kirim OTP</button>
+        </div>
+        <button type="submit" id="btnVerifyOtp" class="btn-primary btn-block">Verifikasi &amp; Masuk</button>
+      </form>
+
+      <div class="auth-divider"><span>atau</span></div>
+
+      <button type="button" id="btnGoogleAlcsta" class="btn-google btn-block">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.7-2.4 3.6v3h3.8c2.3-2.1 3.6-5.2 3.6-8.8z"/>
+          <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.8-3c-1.1.7-2.5 1.2-4.2 1.2-3.2 0-5.9-2.2-6.9-5.1H1.2v3.1C3.2 21.2 7.3 24 12 24z"/>
+          <path fill="#FBBC05" d="M5.1 14.1c-.2-.7-.4-1.4-.4-2.1s.2-1.4.4-2.1V6.8H1.2C.4 8.4 0 10.1 0 12s.4 3.6 1.2 5.2l3.9-3.1z"/>
+          <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.3 0 3.2 2.8 1.2 6.8l3.9 3.1C6.1 7 8.8 4.8 12 4.8z"/>
+        </svg>
+        <span>Masuk dengan Google (Alcsta48)</span>
+      </button>
+
+      <div class="auth-foot">
+        <a href="https://t.me/BxKEurekaabot?start=regis" target="_blank" rel="noopener noreferrer">Belum punya akun? Daftar di @BxKEurekaabot ↗</a>
+        <a href="/">← Kembali ke Alcsta48 GO!</a>
+      </div>
+    </div>
+  </main>
+
+  <!-- APP SHELL (3-column IG/X hybrid) -->
+  <div id="appShell" class="app-shell" hidden>
+    <!-- LEFT NAVIGATION RAIL -->
+    <aside class="nav-rail" aria-label="Navigasi PM GO!">
+      <div class="rail-brand">
+        <img src="pm-go-logo.png" alt="PM GO!" width="36" height="36" class="rail-logo">
+        <div class="rail-brand-text">
+          <strong>PM GO!</strong>
+          <span>by Alcsta48 GO!</span>
+        </div>
+      </div>
+
+      <nav class="rail-nav">
+        <button type="button" class="rail-item is-active" data-nav="feed">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
+          <span>Beranda</span>
+        </button>
+        <button type="button" class="rail-item" data-nav="members">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>58 Member</span>
+        </button>
+        <button type="button" class="rail-item" data-nav="saved">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          <span>Tersimpan</span>
+        </button>
+        <button type="button" class="rail-item" data-nav="notifs">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span>Notifikasi</span>
+          <span id="notifBadge" class="rail-badge" hidden>0</span>
+        </button>
+        <button type="button" class="rail-item" id="btnOpenShopRail">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+          <span>Paket Rp 4rb</span>
+        </button>
+        <button type="button" class="rail-item" id="btnOpenProfileRail">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span>Profil</span>
+        </button>
+      </nav>
+
+      <div class="rail-footer">
+        <button type="button" id="railProfileBtn" class="rail-user-card" title="Edit Profil">
+          <img id="railUserAvatar" src="icon-192.png" alt="" width="36" height="36" class="user-avatar-sm">
+          <div class="rail-user-meta">
+            <strong id="railUserName">Member</strong>
+            <span id="railUserHandle">@alcsta</span>
+          </div>
+        </button>
+        <a href="/" class="rail-portal-link">← Portal Alcsta48 GO!</a>
+      </div>
+    </aside>
+
+    <!-- CENTER FEED COLUMN -->
+    <main class="center-column">
+      <!-- Mobile Top Header -->
+      <header class="mobile-header">
+        <div class="mobile-brand">
+          <img src="pm-go-logo.png" alt="PM GO!" width="30" height="30" class="rail-logo">
+          <strong>PM GO!</strong>
+          <span class="ws-pill" id="wsStatusPill" title="Status Realtime"><span class="ws-dot"></span>Live</span>
+        </div>
+        <div class="mobile-actions">
+          <button type="button" id="btnMobileShop" class="chip-cta">Beli 4rb</button>
+          <button type="button" id="btnMobileProfile" class="icon-btn" aria-label="Profil">
+            <img id="mobileUserAvatar" src="icon-192.png" alt="" width="28" height="28" class="user-avatar-xs">
+          </button>
+        </div>
+      </header>
+
+      <!-- IG-STYLE MYTH SKIN STORY RINGS -->
+      <section class="story-strip-wrap" aria-label="Daftar Member PM">
+        <div id="storyStrip" class="story-strip"></div>
+      </section>
+
+      <!-- VIEW: FEED / ACTIVE MEMBER STREAM -->
+      <section id="viewFeed" class="main-view">
+        <div class="feed-topbar">
+          <div class="feed-member-info">
+            <img id="activeMemberAvatar" src="icon-192.png" alt="" width="40" height="40" class="feed-avatar">
+            <div>
+              <h2 id="activeMemberTitle" class="feed-member-name">Pilih Member</h2>
+              <p id="activeMemberSub" class="feed-member-sub">Pilih lingkaran member di atas untuk membaca PM</p>
             </div>
-            <div id="splashStatusText" class="splash-status-text">Memuat Cache Arsip & Aset Lokal...</div>
+          </div>
+          <div class="feed-tools">
+            <input id="feedSearchInput" type="search" class="mini-search" placeholder="Cari pesan..." aria-label="Cari pesan">
+            <input id="feedDateJump" type="date" class="mini-date" title="Lompat ke tanggal" aria-label="Lompat ke tanggal">
+            <button type="button" id="btnRefreshFeed" class="icon-btn" aria-label="Muat ulang" title="Muat ulang">↻</button>
+          </div>
         </div>
 
-        <!-- GESER KE ATAS UNTUK MASUK (SPLASH SWIPE PROMPT) -->
-        <div id="splashSwipePrompt" class="splash-swipe-prompt" onclick="transitionToLogin()">
-            <div class="swipe-arrow-anim">▲</div>
-            <div class="swipe-prompt-text">Geser ke atas untuk masuk</div>
-            <div class="swipe-prompt-sub">atau ketuk di sini</div>
+        <div id="feedStream" class="feed-stream"></div>
+
+        <div id="feedLoadMoreWrap" class="load-more-wrap" hidden>
+          <button type="button" id="btnLoadOlder" class="btn-outline">Muat pesan lebih lama</button>
         </div>
+      </section>
+
+      <!-- VIEW: 58 MEMBERS DIRECTORY -->
+      <section id="viewMembers" class="main-view" hidden>
+        <div class="section-head">
+          <h2>58 Member JKT48</h2>
+          <div class="filter-pills">
+            <button type="button" class="pill-btn is-active" data-mfilter="all">Semua</button>
+            <button type="button" class="pill-btn" data-mfilter="sub">Aktif</button>
+            <button type="button" class="pill-btn" data-mfilter="unread">Belum Dibaca</button>
+          </div>
+        </div>
+        <input id="memberDirSearch" type="search" class="dir-search" placeholder="Cari nama member (Christy, Freya, Eli...)">
+        <div id="memberDirGrid" class="member-dir-grid"></div>
+      </section>
+
+      <!-- VIEW: SAVED MESSAGES -->
+      <section id="viewSaved" class="main-view" hidden>
+        <div class="section-head">
+          <h2>Pesan Tersimpan</h2>
+          <button type="button" id="btnRefreshSaved" class="btn-outline btn-sm">Segarkan</button>
+        </div>
+        <div id="savedList" class="feed-stream"></div>
+      </section>
+
+      <!-- VIEW: NOTIFICATIONS -->
+      <section id="viewNotifs" class="main-view" hidden>
+        <div class="section-head">
+          <h2>Notifikasi Realtime</h2>
+          <button type="button" id="btnMarkNotifsRead" class="btn-outline btn-sm">Tandai Dibaca</button>
+        </div>
+        <div id="notifList" class="notif-list"></div>
+      </section>
+    </main>
+
+    <!-- RIGHT SIDEBAR (X/IG Style) -->
+    <aside class="right-rail" aria-label="Pencarian dan Info">
+      <div class="right-card">
+        <form id="globalSearchForm" class="global-search-form">
+          <input id="globalSearchInput" type="search" placeholder="Cari di semua PM aktif...">
+          <button type="submit" class="btn-sm btn-primary">Cari</button>
+        </form>
+        <div id="globalSearchResults" class="global-results" hidden></div>
+      </div>
+
+      <div class="right-card promo-card">
+        <div class="promo-tag">PM GO! RESMI</div>
+        <h3>Mulai Rp 4.000 / member</h3>
+        <p>Akses penuh 30 hari, foto &amp; video HD cepat, komentar real-time, atau pilih paket <strong>All 58 Member Rp 35.000</strong>.</p>
+        <button type="button" id="btnPromoShop" class="btn-primary btn-block">Beli / Perpanjang Paket</button>
+      </div>
+
+      <div class="right-card">
+        <div class="right-card-head">
+          <strong>Cache Perangkat</strong>
+          <span id="cacheCountBadge" class="muted-text">0 media</span>
+        </div>
+        <p class="muted-text small-copy">Preview terkompresi disimpan otomatis di perangkat agar hemat kuota &amp; langsung terbuka tanpa menunggu.</p>
+        <button type="button" id="btnClearLocalCache" class="btn-outline btn-sm btn-block">Bersihkan Cache Media</button>
+      </div>
+
+      <div class="right-card">
+        <div class="right-card-head">
+          <strong>Langganan Aktif</strong>
+          <span id="subCountBadge" class="muted-text">0</span>
+        </div>
+        <div id="activeSubPills" class="sub-pills"></div>
+      </div>
+    </aside>
+
+    <!-- MOBILE BOTTOM NAV -->
+    <nav class="mobile-bottom-nav" aria-label="Navigasi bawah">
+      <button type="button" class="mnav-btn is-active" data-nav="feed" aria-label="Beranda">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
+        <span>Beranda</span>
+      </button>
+      <button type="button" class="mnav-btn" data-nav="members" aria-label="Member">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0-3-3.85"/></svg>
+        <span>Member</span>
+      </button>
+      <button type="button" class="mnav-btn" data-nav="saved" aria-label="Tersimpan">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        <span>Simpan</span>
+      </button>
+      <button type="button" class="mnav-btn" data-nav="notifs" aria-label="Notifikasi">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span>Notif</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- COMMENTS DIALOG (Isolated brand: alcsta) -->
+  <dialog id="commentsDialog" class="modal-dialog" closedby="any" aria-labelledby="commentsTitle">
+    <div class="modal-head">
+      <h1 id="commentsTitle">Komentar PM GO!</h1>
+      <button type="button" class="icon-btn" data-close-dialog="commentsDialog" aria-label="Tutup" autofocus>✕</button>
+    </div>
+    <div id="commentsList" class="comments-list"></div>
+    <form id="commentForm" class="comment-composer">
+      <input id="commentInput" type="text" maxlength="500" placeholder="Tulis komentar kamu..." required>
+      <button type="submit" class="btn-primary btn-sm">Kirim</button>
+    </form>
+  </dialog>
+
+  <!-- PROFILE SETTINGS DIALOG -->
+  <dialog id="profileDialog" class="modal-dialog" closedby="any" aria-labelledby="profileTitle">
+    <div class="modal-head">
+      <h1 id="profileTitle">Profil &amp; Pengaturan</h1>
+      <button type="button" class="icon-btn" data-close-dialog="profileDialog" aria-label="Tutup" autofocus>✕</button>
+    </div>
+    <form id="profileForm" class="modal-body-stack">
+      <div class="profile-avatar-row">
+        <img id="profPreviewImg" src="icon-192.png" alt="Avatar" width="68" height="68" class="prof-preview-img">
+        <label class="btn-outline btn-sm upload-btn">
+          Ganti Foto
+          <input id="profPhotoFile" type="file" accept="image/*" hidden>
+        </label>
+      </div>
+      <label class="field">
+        <span>Nama / Nickname</span>
+        <input id="profNickname" type="text" maxlength="60" placeholder="Nama tampilan di komentar">
+      </label>
+      <label class="field">
+        <span>Username</span>
+        <input id="profUsername" type="text" maxlength="40" placeholder="contoh: alcstafan">
+      </label>
+      <div class="profile-id-line">ID Akun: <code id="profUserId">-</code></div>
+      <div class="modal-actions-row">
+        <button type="submit" class="btn-primary">Simpan Profil</button>
+        <button type="button" id="btnLogout" class="btn-danger">Keluar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- QRIS SHOP DIALOG (Rp 4k/member, All 35k) -->
+  <dialog id="shopDialog" class="modal-dialog modal-lg" closedby="any" aria-labelledby="shopTitle">
+    <div class="modal-head">
+      <h1 id="shopTitle">Beli Paket PM GO!</h1>
+      <button type="button" class="icon-btn" data-close-dialog="shopDialog" aria-label="Tutup" autofocus>✕</button>
+    </div>
+    <div id="shopStepSelect" class="modal-body-stack">
+      <p class="muted-text small-copy">Harga resmi PM GO!: <strong>Rp 4.000 / member</strong> (30 hari) atau <strong>All 58 Member Rp 35.000</strong>.</p>
+      <div id="pkgGrid" class="pkg-grid"></div>
+      <div id="memberPickWrap" class="member-pick-wrap">
+        <div class="pick-head">
+          <strong>Pilih Member (<span id="pickCounter">0/1</span>)</strong>
+          <input id="pickSearch" type="search" class="mini-search" placeholder="Filter member...">
+        </div>
+        <div id="pickChips" class="pick-chips"></div>
+      </div>
+      <button type="button" id="btnCreateQris" class="btn-primary btn-block">Buat Pembayaran QRIS</button>
     </div>
 
-    <!-- ==============================================================
-         STAGE 1: LOGIN SCREEN (AUTHENTIC PUTIH GLASSPORPHISM)
-         ============================================================== -->
-    <div id="loginScreen" class="screen-view screen-hidden">
-        <button type="button" id="loginBgmMuteBtn" class="login-bgm-quick-btn" onclick="toggleBgmMute(event)" title="Mute / Unmute Musik Latar">🔊</button>
-        <!-- 6 LOGOS BERKELIARAN BEBAS DI LATAR BELAKANG (DI BELAKANG BOARD ISI DATA) -->
-        <div class="login-floating-backdrop" id="loginFloatingBackdrop" aria-hidden="true">
-            <div class="floating-logo-item float-item-kii" title="KIII">
-                <div class="floating-aura aura-kii"></div>
-                <img src="web asset/kii.png?v=40.0" alt="KIII" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'><circle cx=\'50\' cy=\'50\' r=\'45\' fill=\'%23eab308\'/><text x=\'50%\' y=\'58%\' text-anchor=\'middle\' fill=\'white\' font-size=\'26\' font-weight=\'bold\'>KIII</text></svg>';">
-            </div>
-            <div class="floating-logo-item float-item-t" title="Team T">
-                <div class="floating-aura aura-t"></div>
-                <img src="web asset/t.png?v=40.0" alt="Team T" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'><circle cx=\'50\' cy=\'50\' r=\'45\' fill=\'%23ec4899\'/><text x=\'50%\' y=\'58%\' text-anchor=\'middle\' fill=\'white\' font-size=\'30\' font-weight=\'bold\'>T</text></svg>';">
-            </div>
-            <div class="floating-logo-item float-item-j" title="Team J">
-                <div class="floating-aura aura-j"></div>
-                <img src="web asset/j.png?v=40.0" alt="Team J" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'><circle cx=\'50\' cy=\'50\' r=\'45\' fill=\'%23ef4444\'/><text x=\'50%\' y=\'58%\' text-anchor=\'middle\' fill=\'white\' font-size=\'30\' font-weight=\'bold\'>J</text></svg>';">
-            </div>
-            <div class="floating-logo-item float-item-passion" title="Passion">
-                <div class="floating-aura aura-passion"></div>
-                <img src="web asset/Passion.png?v=40.0" alt="Passion" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'><circle cx=\'50\' cy=\'50\' r=\'45\' fill=\'%23f97316\'/><text x=\'50%\' y=\'58%\' text-anchor=\'middle\' fill=\'white\' font-size=\'24\' font-weight=\'bold\'>🔥</text></svg>';">
-            </div>
-            <div class="floating-logo-item float-item-love" title="Love">
-                <div class="floating-aura aura-love"></div>
-                <img src="web asset/love.png?v=40.0" alt="Love" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'><circle cx=\'50\' cy=\'50\' r=\'45\' fill=\'%23f472b6\'/><text x=\'50%\' y=\'58%\' text-anchor=\'middle\' fill=\'white\' font-size=\'24\' font-weight=\'bold\'>💖</text></svg>';">
-            </div>
-            <div class="floating-logo-item float-item-dream" title="Dream">
-                <div class="floating-aura aura-dream"></div>
-                <img src="web asset/dream.png?v=40.0" alt="Dream" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'><circle cx=\'50\' cy=\'50\' r=\'45\' fill=\'%230ea5e9\'/><text x=\'50%\' y=\'58%\' text-anchor=\'middle\' fill=\'white\' font-size=\'24\' font-weight=\'bold\'>✨</text></svg>';">
-            </div>
-        </div>
-
-        <div class="login-viewport-wrapper">
-            <!-- TOP COLLAB HEADER CARD -->
-            <header class="login-header-box">
-                <!-- 1. ICON CPM & LOGO PARTNER SEJAJAR HORIZONTAL (PARTNER MEMANJANG KE BAWAH) -->
-                <div class="login-brand-duo-row">
-                    <img src="icon-192.png" alt="CPM Icon" class="login-cpm-icon-sejajar" onerror="this.onerror=null; this.src=\'logo.png\';">
-                    <img id="loginExtraLogo" src="web asset/partner.png?v=40.0" alt="Partner Logo" class="login-partner-logo-elongated" onerror="checkFallbackExtraLogo(this)">
-                </div>
-
-                <!-- 2. LOGO ALCSTA (DI BAWAH LOGO PARTNER & APM) -->
-                <div class="login-collab-dual-row">
-                    <img src="logo.png" alt="Alcsta Logo" class="login-convenant-brand-img">
-                    <span class="collab-x-sign">✕</span>
-                    <span class="shinistrus-calligraphy">AlcstaPM</span>
-                </div>
-
-                <!-- 3. SUBTEXT: UNOFFICIAL PRIVAT MESSAGE JKT48 -->
-                <div class="login-header-unofficial-text">
-                    alcsta unofficial privat message jkt48
-                </div>
-            </header>
-
-            <!-- AUTHENTIC WHITE GLASS LOGIN CARD -->
-            <div class="login-card">
-                <div class="card-brand-pill">
-                    <span class="pulse-dot"></span>
-                    <span>ALCSTA PRIVAT MESSAGE (APM)</span>
-                </div>
-                <h2 class="card-heading">Masuk ke Portal PM</h2>
-                <p class="card-subheading">Akses arsip eksklusif 60+ member JKT48 secara instan</p>
-
-                <!-- DISCREET GOOGLE AUTH VIA CONVENANT WEB -->
-                <div id="googleBtnContainer" class="g_id_signin" style="display:none;"
-                     data-type="standard" data-shape="pill" data-theme="outline" data-text="signin_with" data-size="large" data-logo_alignment="left" data-width="320"></div>
-
-                <!-- 2. INSTANT EMAIL LOGIN (LANGSUNG DI DALAM APK, BEBAS BLOKIR) -->
-                <div class="quick-email-login-box" style="margin-bottom: 14px;">
-                    <div class="input-group" style="margin-bottom: 8px;">
-                        <label class="input-label" for="quickEmailInput">Alamat Email Pengguna</label>
-                        <input type="email" id="quickEmailInput" class="input-field" placeholder="Masukkan email kamu (contoh: nama@gmail.com)" autocomplete="email">
-                    </div>
-                    <button type="button" id="btnQuickEmail" class="action-btn-primary" onclick="handleQuickEmailLogin()" style="width:100%; padding:11px; font-weight:800; font-size:13px; background:linear-gradient(135deg, #0284c7, #2563eb); border:none; border-radius:14px; box-shadow:0 4px 14px rgba(2,132,199,0.35); cursor:pointer;">
-                        ⚡ MASUK INSTAN DENGAN EMAIL
-                    </button>
-                </div>
-
-                <div class="auth-divider">atau masuk dengan ID Telegram</div>
-
-                <!-- ALERTS / NOTICES -->
-                <div id="loginErrorMsg" class="error-msg"></div>
-                <div id="loginSuccessMsg" class="success-msg"></div>
-
-                <!-- TELEGRAM LOGIN FORM (ID & PASSWORD - INSTAN & PRAKTIS TANPA OTP) -->
-                <div id="panelPwd" class="auth-form-panel active">
-                    <div class="input-group">
-                        <label class="input-label" for="userIdPwd">ID Telegram Pengguna</label>
-                        <input type="text" id="userIdPwd" class="input-field" placeholder="Masukkan ID Telegram (Contoh: 123456789)" autocomplete="username" inputmode="numeric">
-                    </div>
-
-                    <div class="input-group">
-                        <label class="input-label" for="passwordInput">Password Akun</label>
-                        <input type="password" id="passwordInput" class="input-field" placeholder="Masukkan Password akun kamu" autocomplete="current-password">
-                    </div>
-
-                    <button id="btnLoginPwd" class="action-btn-primary" onclick="handlePasswordLogin()">
-                        🚀 MASUK KE PORTAL PM
-                    </button>
-
-                    <div class="login-regis-prompt">
-                        <span>Belum punya akun?</span>
-                        <a href="https://t.me/BxKEurekaabot?start=regis" target="_blank" rel="noopener" class="regis-text-link">Daftar dulu</a>
-                    </div>
-
-                    <div class="login-web-alt-box" style="text-align:center; margin-top:14px; padding-top:10px; border-top:1px dashed rgba(0,0,0,0.08);">
-                        <a href="https://t.me/BxKEurekaabot?start=orderpm" target="_blank" rel="noopener" class="alt-web-link" style="font-size:11.5px; color:#64748b; text-decoration:none; font-weight:600; display:inline-flex; align-items:center; gap:5px;">
-                            <span>🛒</span> <span>Order Paket PM di @BxKEurekaabot</span>
-                        </a>
-                    </div>
-
-                    <!-- REGIS CARD (DAFTAR ID TELEGRAM VIA BOT) -->
-                    <div class="telegram-regis-card">
-                        <div class="regis-card-header">
-                            <span class="regis-icon">🤖</span>
-                            <span class="regis-title">Daftar ID Telegram</span>
-                        </div>
-                        <p class="regis-desc">
-                            Belum punya akun? Daftar dulu melalui bot resmi @BxKEurekaabot untuk mendapatkan ID & Password secara instan (hanya 2 detik)!
-                        </p>
-                        <a href="https://t.me/BxKEurekaabot?start=regis" target="_blank" rel="noopener" class="btn-bot-regis">
-                            <span>⚡ Belum punya akun? Daftar dulu</span>
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
-                        </a>
-                    </div>
-                </div>
-
-                <!-- CHECKBOXES -->
-                <label class="remember-row" style="margin-top: 14px;">
-                    <input type="checkbox" id="rememberMe" checked>
-                    <span>Ingat Saya di Perangkat Ini (Tetap Login & Simpan Cache)</span>
-                </label>
-
-                <label class="remember-row">
-                    <input type="checkbox" id="tosCheckbox" checked>
-                    <span>Saya menyetujui Ketentuan Lisensi & Anti-Leak VIP PM</span>
-                </label>
-
-                <!-- LEGAL & ANTI-LEAK NDA BOX -->
-                <div class="login-legal-box">
-                    <div class="legal-box-badge">
-                        <span>🛡️</span> <span>PERINGATAN RESMI VIP & KETENTUAN ANTI-LEAK</span>
-                    </div>
-                    <p class="legal-box-text">
-                        Seluruh pesan teks, voice note, foto, dan video PM JKT48 dilindungi hak cipta eksklusif. Dilarang keras merekam, membocorkan, atau mendistribusikan media ke publik. Pelanggaran berakibat <strong>Hardware Ban (HWID Ban) permanen</strong> dan pencabutan hak akses seumur hidup.
-                    </p>
-                    <button type="button" class="legal-link-btn" onclick="openTosModal()">
-                        📜 Baca Selengkapnya Aturan Penggunaan Layanan CPM VIP
-                    </button>
-                </div>
-            </div>
-
-            <!-- ==============================================================
-                 BENEFITS SECTION (UPDATED PER USER REQUEST)
-                 ============================================================== -->
-            <div class="login-benefits-container">
-                <div class="benefit-card-glass">
-                    <div class="benefit-card-icon">👑</div>
-                    <div class="benefit-card-content">
-                        <h4>60+ Member JKT48 Terhubung</h4>
-                        <p>Akses lengkap Team Dream, Passion, Love, dan Trainee dengan arsip real-time.</p>
-                    </div>
-                </div>
-
-                <div class="benefit-card-glass">
-                    <div class="benefit-card-icon">⚡</div>
-                    <div class="benefit-card-content">
-                        <h4>Ultra Fast Loading</h4>
-                        <p>Rendering instan secepat kilat dengan smart local caching 0ms tanpa lag dan hemat kuota.</p>
-                    </div>
-                </div>
-
-                <div class="benefit-card-glass">
-                    <div class="benefit-card-icon">💎</div>
-                    <div class="benefit-card-content">
-                        <h4>Anti Bug & Praktis</h4>
-                        <p>Navigasi mulus, pemutar media in-app terintegrasi, dan login praktis tanpa ribet.</p>
-                    </div>
-                </div>
-            </div>
-
-        </div>
+    <div id="shopStepQris" class="modal-body-stack qris-box" hidden>
+      <p id="qrisTitle" class="qris-title"></p>
+      <img id="qrisImage" src="" alt="QRIS Pembayaran" class="qris-img">
+      <div class="qris-amount" id="qrisAmount">Rp 0</div>
+      <p class="muted-text small-copy">Bayar persis sesuai nominal (termasuk 3 digit kode unik). Status dicek otomatis setiap 4 detik.</p>
+      <div id="qrisStatus" class="qris-status">Menunggu pembayaran...</div>
+      <div class="modal-actions-row">
+        <button type="button" id="btnCheckQrisNow" class="btn-primary">Cek Status</button>
+        <button type="button" id="btnCancelQris" class="btn-outline">Batalkan</button>
+      </div>
     </div>
+  </dialog>
 
-    <!-- ==============================================================
-         STAGE 2: MAIN APPLICATION (SHOWCASE & CHAT ROOM)
-         ============================================================== -->
-    <div id="appContainer" class="app-container showcase-mode screen-view screen-hidden">
-        <!-- FLOATING BGM AMBIENT CONTROLLER (AUTO-DUCKING ON MEDIA PLAY) -->
-        <div id="cpmBgmWidget" class="cpm-bgm-floating-bar" onclick="toggleBgmPlay(event)" title="Musik Latar CPM (Mengecil Otomatis saat Putar Audio/Video)">
-            <div class="bgm-disc-icon">
-                <span id="bgmDiscArt" class="disc-art">🎵</span>
-                <div id="bgmWaveBars" class="sound-wave-bars">
-                    <span></span><span></span><span></span>
-                </div>
-            </div>
-            <div class="bgm-info-text">
-                <div class="bgm-title">Musik Latar CPM</div>
-                <div id="bgmStatusText" class="bgm-status">Ketuk untuk Putar</div>
-            </div>
-            <button type="button" class="bgm-mute-btn" id="bgmMuteBtn" onclick="toggleBgmMute(event)" title="Mute / Unmute Musik Latar">🔊</button>
-            <button type="button" class="bgm-toggle-btn" id="bgmPlayBtn" onclick="toggleBgmPlay(event)" title="Putar / Jeda Musik Latar">▶</button>
-        </div>
-
-
-        <!-- ══════════════════════════════════════════════════════════════
-             STAGE 2A: SHOWCASE VIEW (GELEMBUNG BERSAYAP PENUH)
-             ══════════════════════════════════════════════════════════════ -->
-        <section id="showcaseSection" class="showcase-section">
-            <!-- TOP BRAND HEADER -->
-            <header class="showcase-topbar">
-                <div class="collab-brand-mini">
-                    <img src="logo.png" alt="Alcsta Logo" class="brand-logo-img">
-                    <span class="collab-x">✕</span>
-                    <span class="shinistrus-calligraphy">AlcstaPM</span>
-                </div>
-                <div class="showcase-search-wrap">
-                    <span class="search-icon">🔍</span>
-                    <input type="text" id="showcaseSearchInput" class="showcase-search-input" placeholder="Cari nama oshi kamu..." oninput="filterShowcaseBubbles(this.value)">
-                </div>
-                <div class="showcase-actions">
-                    <button class="nav-action-pill stream-nav-pill-prominent" onclick="openStreamingModal()" title="Live Stream JKT48 & Replay Video">
-                        <span class="live-beacon-pulse"></span>
-                        <span class="stream-pill-title">🔴 LIVE STREAM JKT48</span>
-                    </button>
-                    
-                    <button class="nav-action-pill" onclick="openPackagePickerModal()" title="Langganan VIP" style="border-color:rgba(245,158,11,0.5); color:#b45309;">
-                        <span>💎</span> <span>Langganan</span>
-                    </button>
-                    <button class="nav-action-pill" onclick="openAccountModal()" title="Pusat Akun & Tautan">
-                        <span>🔗</span> <span>Akun</span>
-                    </button>
-                    <button class="nav-action-pill" onclick="openSavedMessagesModal()" title="Pesan Tersimpan">
-                        <span>⭐</span> <span>Tersimpan</span>
-                    </button>
-                    <button class="nav-action-pill" onclick="openWallpaperModal()" title="Ganti Wallpaper">
-                        <span>🎨</span> <span>Wallpaper</span>
-                    </button>
-                                        <button id="showcaseBgmMuteBtn" class="nav-action-pill bgm-nav-pill" onclick="toggleBgmMute(event)" title="Mute / Unmute Musik Latar">
-                        <span class="bgm-icon-pill">🔊</span> <span>Musik</span>
-                    </button>
-                    <button class="nav-action-pill logout-pill" onclick="logout()" title="Logout">
-                        <span>🚪</span> <span>Logout</span>
-                    </button>
-                </div>
-            </header>
-
-            <div class="showcase-hero-text">
-                <h1 class="showcase-title">✨ Pilih Oshi Kesayangan Kamu ✨</h1>
-                <p class="showcase-subtitle">Sentuh gelembung bersayap untuk membuka room chat & arsip real-time PM JKT48</p>
-                <div id="userBadgeShowcase" class="user-tier-badge">Alcsta VIP • 61 Member</div>
-            </div>
-
-            <!-- GRID GELEMBUNG BERSAYAP PENUH -->
-            <div id="showcaseBubbleGrid" class="showcase-bubble-grid">
-                <!-- Rendered dynamically by app.js from local skin/ assets -->
-            </div>
-        </section>
-
-        <!-- ══════════════════════════════════════════════════════════════
-             STAGE 2B: CHAT ACTIVE VIEW (MENU GELEMBUNG SELANG SELING + ROOM MELAYANG)
-             ══════════════════════════════════════════════════════════════ -->
-        <section id="chatSection" class="chat-section">
-            
-            <!-- SISI KIRI: ASIDE MENU GELEMBUNG BERSAYAP SELANG-SELING (ZIGZAG) -->
-            <aside id="bubbleMenuAside" class="bubble-menu-aside">
-                <div class="bubble-menu-header">
-                    <button class="btn-back-showcase" onclick="backToShowcase()" title="Kembali ke Galeri Oshi">
-                        <span>🌌</span> <span>Galeri Oshi</span>
-                    </button>
-                    <div class="mini-search-box">
-                        <input type="text" id="staggerSearchInput" class="stagger-search-input" placeholder="🔍 Cari oshi..." oninput="filterStaggerMenu(this.value)">
-                    </div>
-                </div>
-                <!-- UNREAD / ALL FILTER BAR -->
-                <div class="unread-filter-bar">
-                    <button id="filterAllBtn" class="unread-filter-btn active" onclick="setUnreadFilter('all')">Semua</button>
-                    <button id="filterUnreadBtn" class="unread-filter-btn" onclick="setUnreadFilter('unread')">
-                        <span>🔴 Belum Dibaca</span>
-                        <span id="unreadCounterPill" class="unread-count-badge" style="display:none;">0</span>
-                    </button>
-                    <button id="btnToggleNotif" class="unread-filter-btn notif-toggle-btn" onclick="toggleNotificationPermission()" title="Aktifkan Notifikasi Update Member">
-                        <span id="notifIcon">🔔</span>
-                        <span id="notifLabel">Notif Update</span>
-                    </button>
-                </div>
-
-                <!-- LIST GELEMBUNG SELANG SELING (ODD KIRI, EVEN KANAN) -->
-                <div id="staggerBubbleList" class="stagger-bubble-list">
-                    <!-- Rendered via JS -->
-                </div>
-            </aside>
-
-            <!-- SISI KANAN: ROOM CHAT MELAYANG (FLOATING CHAT ROOM) -->
-            <main id="floatingChatRoom" class="floating-chat-room">
-                
-                <!-- HEADER CHAT MELAYANG -->
-                <header class="floating-chat-header">
-                    <button id="toggleMenuMobileBtn" class="toggle-menu-mobile-btn" onclick="toggleMobileMenu()" title="Daftar Member">
-                        <span>☰</span>
-                    </button>
-
-                    <div class="chat-header-member-info" onclick="toggleMediaPanel()" title="Lihat Shared Media">
-                        <div class="header-bubble-avatar-wrap">
-                            <img id="headerAvatar" src="logo.png" class="header-member-avatar" alt="Avatar Member">
-                            <span class="header-mini-wing wing-l"></span>
-                            <span class="header-mini-wing wing-r"></span>
-                        </div>
-                        <div class="header-member-text">
-                            <div id="headerName" class="header-member-name">Pilih Member PM</div>
-                            <div id="headerSub" class="header-member-sub">Alcsta VIP Archive</div>
-                        </div>
-                    </div>
-
-                    <div class="floating-header-actions">
-                        
-                        <button class="glass-icon-btn stream-icon-btn" onclick="openStreamingModal()" title="Live Stream JKT48" style="color:#ef4444;">🔴</button>
-                        <button class="glass-icon-btn" onclick="openSavedMessagesModal()" title="Pesan Tersimpan">⭐</button>
-                        <button class="glass-icon-btn" onclick="openWallpaperModal()" title="Custom Wallpaper">🎨</button>
-                        <button class="glass-icon-btn" onclick="toggleMediaPanel()" title="Shared Media">🖼️</button>
-                                                <button id="chatBgmMuteBtn" class="glass-icon-btn bgm-header-btn" onclick="toggleBgmMute(event)" title="Mute / Unmute Musik Latar">🔊</button>
-                        <button class="glass-icon-btn logout-btn" onclick="logout()" title="Logout">🚪</button>
-                    </div>
-                </header>
-
-                <!-- FEED PESAN CHAT MELAYANG -->
-                <div id="chatMessages" class="floating-chat-messages" role="log" aria-live="polite">
-                    <div class="welcome-chat-notice">
-                        <div class="welcome-notice-orb">💬</div>
-                        <h3>Selamat Datang di Room PM Alcsta</h3>
-                        <p>Pilih salah satu gelembung bersayap di samping untuk membuka pesan arsip real-time oshi kamu.</p>
-                    </div>
-                </div>
-
-                <!-- TOMBOL FLOATING SCROLL KE TERBARU -->
-                <button id="scrollToBottomBtn" class="floating-scroll-bottom-btn" onclick="scrollToLatestChat()" title="Ke pesan terbaru">⬇</button>
-            </main>
-
-            <!-- SLIDE OVERLAY PANEL SHARED MEDIA -->
-            <section id="mediaPanel" class="media-panel-overlay">
-                <header class="media-panel-header">
-                    <span>📷 Shared Media</span>
-                    <button class="close-panel-btn" onclick="toggleMediaPanel()">&times;</button>
-                </header>
-                <nav class="media-tabs-bar">
-                    <button id="mediaTabPhoto" class="media-tab-pill active" onclick="switchMediaTab('photo')">🖼️ Foto</button>
-                    <button id="mediaTabVideo" class="media-tab-pill" onclick="switchMediaTab('video')">🎥 Video</button>
-                    <button id="mediaTabAudio" class="media-tab-pill" onclick="switchMediaTab('audio')">🎵 Audio</button>
-                </nav>
-                <div id="mediaGrid" class="media-grid-container">
-                    <!-- Media items rendered via JS -->
-                </div>
-            </section>
-
-        </section>
-
+  <!-- MEDIA LIGHTBOX DIALOG (Full-Res Viewer + HD Download) -->
+  <dialog id="lightboxDialog" class="modal-dialog modal-media" closedby="any" aria-label="Pratinjau Media">
+    <div class="lightbox-bar">
+      <span id="lightboxLabel">Media PM</span>
+      <div class="lightbox-btns">
+        <a id="lightboxDownload" href="#" download class="btn-primary btn-sm">Unduh HD</a>
+        <button type="button" class="icon-btn" data-close-dialog="lightboxDialog" aria-label="Tutup" autofocus>✕</button>
+      </div>
     </div>
+    <div id="lightboxBody" class="lightbox-body"></div>
+  </dialog>
 
-    <!-- ==============================================================
-         STAGE 3: MODALS (LIGHTBOX, BOOKMARKS, WALLPAPER, LEGAL TOS)
-         ============================================================== -->
-    <!-- LIGHTBOX FULLSCREEN PREVIEW -->
-    <div id="lightboxModal" class="lightbox-modal" onclick="closeLightbox(event)">
-        <button class="lightbox-close" onclick="closeLightbox(event)">&times;</button>
-        <div class="lightbox-content-box" onclick="event.stopPropagation()">
-            <div id="lightboxMediaContainer"></div>
-            <div class="lightbox-actions">
-                <button id="lightboxSaveBtn" class="lightbox-action-btn">💾 Simpan File</button>
-            </div>
-        </div>
-    </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-    <!-- MODAL PESAN TERSIMPAN (BOOKMARKS) -->
-    <div id="savedMessagesModal" class="custom-modal" onclick="closeSavedMessagesModal(event)">
-        <div class="custom-modal-card" onclick="event.stopPropagation()">
-            <header class="custom-modal-header">
-                <div class="custom-modal-title-wrap">
-                    <span class="custom-modal-icon">⭐</span>
-                    <div>
-                        <h2 class="custom-modal-title">Pesan Tersimpan</h2>
-                        <p class="custom-modal-sub">Daftar bookmark pesan & media oshi kamu</p>
-                    </div>
-                </div>
-                <button class="custom-modal-close" onclick="closeSavedMessagesModal(event)">&times;</button>
-            </header>
-            <div class="saved-search-box">
-                <input type="text" id="savedSearchInput" class="saved-search-input" placeholder="🔍 Cari pesan tersimpan..." oninput="filterSavedMessages()">
-            </div>
-            <div id="savedMessagesList" class="saved-messages-list">
-                <!-- Rendered via JS -->
-            </div>
-        </div>
-    </div>
-
-    <!-- MODAL CUSTOM WALLPAPER -->
-    <div id="wallpaperModal" class="custom-modal" onclick="closeWallpaperModal(event)">
-        <div class="custom-modal-card" onclick="event.stopPropagation()">
-            <header class="custom-modal-header">
-                <div class="custom-modal-title-wrap">
-                    <span class="custom-modal-icon">🎨</span>
-                    <div>
-                        <h2 class="custom-modal-title">Custom Wallpaper Room Chat</h2>
-                        <p class="custom-modal-sub">Ubah latar belakang chat dari galeri HP atau PC kamu</p>
-                    </div>
-                </div>
-                <button class="custom-modal-close" onclick="closeWallpaperModal(event)">&times;</button>
-            </header>
-            <div class="wallpaper-modal-body">
-                <input type="file" id="wallpaperFileInput" accept="image/*,video/*" style="display:none;" onchange="handleWallpaperUpload(event)">
-                
-                <div class="wallpaper-preview-box">
-                    <div id="wallpaperLivePreview" class="wallpaper-live-preview">
-                        <div class="sample-bubble">
-                            <span>✨ Contoh tampilan pesan dengan wallpaper kamu.</span>
-                        </div>
-                    </div>
-                </div>
-
-                <button class="wallpaper-upload-btn" onclick="document.getElementById('wallpaperFileInput').click()">
-                    📁 Pilih Foto / Video dari Galeri HP / PC
-                </button>
-
-                <div class="wallpaper-controls-box">
-                    <div class="slider-row">
-                        <div class="slider-info">
-                            <span>Kecerahan (Brightness)</span>
-                            <span id="brightnessVal">45%</span>
-                        </div>
-                        <input type="range" id="wallpaperBrightnessInput" min="10" max="100" value="45" oninput="updateWallpaperAdjustments()">
-                    </div>
-                    <div class="slider-row">
-                        <div class="slider-info">
-                            <span>Efek Blur</span>
-                            <span id="blurVal">0px</span>
-                        </div>
-                        <input type="range" id="wallpaperBlurInput" min="0" max="12" value="0" oninput="updateWallpaperAdjustments()">
-                    </div>
-                </div>
-
-                <div class="preset-label">🎬 Latar Belakang Video (Pilihan):</div>
-                <div class="wallpaper-presets-grid" style="margin-bottom: 14px;">
-                    <button type="button" class="preset-pill-btn" onclick="applyVideoWallpaper('web asset/default.webm')">🎬 Latar Video Utama</button>
-                    <button type="button" class="preset-pill-btn" onclick="applyVideoWallpaper('web asset/orderother.webm')">🎬 Latar Kiri</button>
-                    <button type="button" class="preset-pill-btn" onclick="applyVideoWallpaper('web asset/ordervip.webm')">🎬 Latar Kanan</button>
-                </div>
-
-                <div class="preset-label">🌌 Pilihan Latar Statis Bawaan (Bebas Lag):</div>
-                <div class="wallpaper-presets-grid">
-                    <button type="button" class="preset-pill-btn" onclick="applyPresetWallpaper('clean')">⚪ Latar Putih Bersih (Default)</button>
-                    <button type="button" class="preset-pill-btn" onclick="applyPresetWallpaper('stars')">🌌 Latar Bintang</button>
-                    <button type="button" class="preset-pill-btn" onclick="applyPresetWallpaper('moon')">🌙 Latar Bulan</button>
-                    <button type="button" class="preset-pill-btn" onclick="applyPresetWallpaper('dark')">🌑 Gelap Pekat</button>
-                    <button type="button" class="preset-pill-btn" onclick="applyPresetWallpaper('dream')">💙 Team Dream</button>
-                    <button type="button" class="preset-pill-btn" onclick="applyPresetWallpaper('passion')">❤️ Team Passion</button>
-                    <button type="button" class="preset-pill-btn" onclick="applyPresetWallpaper('love')">💖 Team Love</button>
-                    <button type="button" class="preset-pill-btn" onclick="applyPresetWallpaper('teamk')">💛 Team KIII</button>
-                    <button type="button" class="preset-pill-btn" onclick="applyPresetWallpaper('teamj')">💚 Team J</button>
-                    <button type="button" class="preset-pill-btn" onclick="applyPresetWallpaper('teamt')">💗 Team T</button>
-                </div>
-
-                <div class="wallpaper-modal-footer">
-                    <button class="wallpaper-reset-btn" onclick="resetWallpaper()">🗑️ Reset Bawaan</button>
-                    <button class="lightbox-action-btn" style="flex:1;" onclick="closeWallpaperModal()">✓ Selesai</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- MODAL TERMS & CONDITIONS (10 PASAL RESMI VIP) -->
-    <div id="tosModal" class="legal-modal-backdrop" onclick="closeTosModal()">
-        <div class="legal-modal-card" onclick="event.stopPropagation()">
-            <header class="legal-modal-header">
-                <h3>📜 Aturan Penggunaan Layanan Alcsta PM VIP</h3>
-                <button class="custom-modal-close" onclick="closeTosModal()">&times;</button>
-            </header>
-            <div class="legal-modal-body">
-                <p style="margin-bottom:14px; font-weight:700; color:#00f2fe; background:rgba(0,242,254,0.08); padding:10px 14px; border-radius:10px; border:1px solid rgba(0,242,254,0.2);">
-                    PENTING: Harap baca Aturan Penggunaan Layanan resmi Alcsta Privat Message (APM) sebelum menggunakan portal.
-                </p>
-
-                <h4>1. Sifat Pesan Satu Arah</h4>
-                <p>Pengguna hanya menerima pesan (berupa teks, foto, video, atau voice note eksklusif), dan tidak dapat membalas atau mengirimkan chat langsung ke member melalui portal atau aplikasi APM.</p>
-
-                <h4>2. Cara Membalas Pesan Member</h4>
-                <p>Penggemar dapat membalas atau merespons pesan dari member melalui platform X (Twitter) menggunakan tagar (hashtag) khusus yang sudah ditentukan oleh masing-masing member (misalnya #Dailynn untuk Danella, atau tagar resmi oshi lainnya).</p>
-
-                <h4>3. Kerahasiaan Konten & Anti-Leak</h4>
-                <p>Seluruh konten, foto eksklusif, pesan teks, video, atau voice note yang didapat dari Private Message bersifat pribadi dan dilindungi hak cipta eksklusif. Dilarang keras merekam layar (screen record), membocorkan, mengunggah ulang (re-upload), atau menyebarluaskan konten ke pihak lain atau media sosial umum. Pelanggaran berakibat pemblokiran perangkat permanen (Hardware ID Ban) dan pencabutan hak akses seumur hidup.</p>
-
-                <h4>4. Sistem Langganan per Member</h4>
-                <p>Akses dihitung per member (atau paket bundling VIP). Pengguna mendapatkan akses arsip pesan dan update real-time selama periode aktif langganan (30 hari).</p>
-
-                <h4>5. Perpanjangan Layanan</h4>
-                <p>Langganan dapat diperpanjang secara instan melalui sistem pembayaran QRIS otomatis di portal CPM atau melalui bot Telegram resmi sebelum masa aktif berakhir agar akses tidak terputus.</p>
-
-                <h4>6. Pemberhentian Layanan Jika Member Lulus (Graduate)</h4>
-                <p>Jika member yang kamu ikuti mengumumkan kelulusan dari JKT48, pengiriman pesan baru akan dihentikan secara bertahap mendekati hari kelulusan resminya mengikuti jadwal dan kebijakan resmi manajemen.</p>
-
-                <h4>7. Batas Maksimal Penggunaan Akun</h4>
-                <p>Akun Private Message kamu terikat pada identitas digitalmu (ID Telegram / Akun Google). Sistem mendeteksi otomatis jika satu akun digunakan atau login di terlalu banyak perangkat secara bersamaan untuk mencegah pembajakan konten demi keamanan bersama.</p>
-            </div>
-            <footer class="legal-modal-footer">
-                <button class="action-btn-primary" style="padding:10px 24px; font-size:13px;" onclick="agreeTos()">
-                    ✓ Saya Mengerti & Menyetujui Seluruh Ketentuan Ini
-                </button>
-            </footer>
-        </div>
-    </div>
-
-    <!-- ==============================================================
-         MODAL PUSAT AKUN & TAUTAN (TELEGRAM <-> GOOGLE)
-         ============================================================== -->
-    <div id="accountModal" class="custom-modal" onclick="closeAccountModal(event)">
-        <div class="custom-modal-card" onclick="event.stopPropagation()">
-            <header class="custom-modal-header">
-                <div class="custom-modal-title-wrap">
-                    <span class="custom-modal-icon">🔗</span>
-                    <div>
-                        <h2 class="custom-modal-title">Pusat Akun & Tautan</h2>
-                        <p class="custom-modal-sub">Sinkronisasi ID Telegram & Akun Google kamu</p>
-                    </div>
-                </div>
-                <button class="custom-modal-close" onclick="closeAccountModal(event)">&times;</button>
-            </header>
-
-            <div style="padding:16px 20px;">
-                <!-- KARTU TELEGRAM -->
-                <div class="account-card-box">
-                    <div class="account-card-left">
-                        <span class="account-card-icon">✈️</span>
-                        <div>
-                            <div class="account-card-title">Akun Telegram</div>
-                            <div id="accountStatusTele" class="account-card-status">Memeriksa status...</div>
-                        </div>
-                    </div>
-                    <div id="accountActionTeleWrap"></div>
-                </div>
-
-                <!-- SUB FORM INPUT TELEGRAM LINK (ID & PASSWORD - TANPA OTP) -->
-                <div id="linkTeleForm" style="display:none; background:rgba(255,255,255,0.7); border:1.2px solid rgba(2,132,199,0.3); border-radius:16px; padding:16px; margin-bottom:14px; box-shadow:0 8px 24px rgba(0,0,0,0.06);">
-                    <div style="font-weight:700; color:#0f172a; margin-bottom:10px; font-size:13px; display:flex; align-items:center; gap:6px;">
-                        <span>✈️</span> <span>Tautkan Akun Telegram</span>
-                    </div>
-                    <label class="input-label" for="linkTeleIdInput">ID Telegram Pengguna:</label>
-                    <div style="margin-bottom:8px;">
-                        <input type="text" id="linkTeleIdInput" class="input-field" placeholder="Contoh: 123456789" inputmode="numeric" style="width:100%;">
-                    </div>
-                    <label class="input-label" for="linkTelePasswordInput">Password Akun Telegram:</label>
-                    <div style="margin-bottom:12px;">
-                        <input type="password" id="linkTelePasswordInput" class="input-field" placeholder="Masukkan Password akun kamu" style="width:100%;">
-                    </div>
-                    <button class="btn-link-action" id="btnLinkTeleAction" onclick="linkTelegramWithPassword()" style="width:100%; justify-content:center;">
-                        🔗 Tautkan Akun Telegram
-                    </button>
-                    <div style="margin-top:10px; font-size:12px; color:#64748b; text-align:center;">
-                        Belum punya akun? <a href="https://t.me/BxKEurekaabot?start=regis" target="_blank" rel="noopener" style="color:#0284c7; font-weight:700;">Daftar dulu di @BxKEurekaabot</a>
-                    </div>
-                </div>
-
-                <!-- KARTU GOOGLE -->
-                <div class="account-card-box">
-                    <div class="account-card-left">
-                        <span class="account-card-icon">🌐</span>
-                        <div>
-                            <div class="account-card-title">Akun Google</div>
-                            <div id="accountStatusGoogle" class="account-card-status">Memeriksa status...</div>
-                        </div>
-                    </div>
-                    <div id="accountActionGoogleWrap"></div>
-                </div>
-
-                <div class="login-legal-box" style="margin-top:14px;">
-                    <div class="legal-box-badge">
-                        <span>💡</span> <span>SINKRONISASI SATU AKUN</span>
-                    </div>
-                    <p class="legal-box-text">
-                        Setelah ID Telegram dan Akun Google terhubung, kamu bebas login menggunakan salah satunya. Seluruh langganan PM, pesan tersimpan, dan akses room chat akan tersinkronisasi otomatis pada akun yang sama.
-                    </p>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ==============================================================
-         MODAL CHECKOUT PEMBAYARAN QRIS INSTAN LOKAL
-         ============================================================== -->
-    <div id="paymentModal" class="custom-modal" onclick="closePaymentModal(event)">
-        <div class="checkout-modal-card" onclick="event.stopPropagation()">
-            <div class="checkout-header">
-                <span class="checkout-title">💳 Checkout Pembayaran QRIS</span>
-                <button class="custom-modal-close" onclick="closePaymentModal(event)">&times;</button>
-            </div>
-
-            <div id="checkoutTargetBadge" class="checkout-target-badge">
-                <span>✨</span> <span id="checkoutTargetText">Langganan PM</span>
-            </div>
-
-            <!-- QRIS FRAME IMAGE -->
-            <div class="qr-frame-box">
-                <img id="checkoutQrImg" src="logo.png" alt="QRIS Dinamis">
-            </div>
-
-            <!-- ACTION BUTTONS UNTUK BAYAR DI HP (DOWNLOAD & SALIN) -->
-            <div class="qris-mobile-actions-row">
-                <button type="button" class="btn-save-qr" onclick="downloadCheckoutQrImage()" title="Simpan QR ke Galeri HP">
-                    <span>📥</span> <span>Simpan Gambar QR</span>
-                </button>
-                <button type="button" class="btn-copy-qris" onclick="copyQrisRawStringToClipboard()" title="Salin Kode QRIS">
-                    <span>📋</span> <span>Salin Kode QR</span>
-                </button>
-            </div>
-
-            <!-- PANDUAN SCAN DARI HP YANG SAMA -->
-            <div class="qris-guide-box">
-                <div class="qris-guide-title">💡 Cara Bayar Pakai 1 HP yang Sama:</div>
-                <div class="qris-guide-step"><b>1.</b> Screenshot layar ini <i>(atau klik <b>"Simpan Gambar QR"</b> di atas)</i>.</div>
-                <div class="qris-guide-step"><b>2.</b> Buka m-Banking / e-Wallet kamu <b>(BCA / DANA / GoPay / ShopeePay / OVO / Livin)</b>.</div>
-                <div class="qris-guide-step"><b>3.</b> Pilih menu <b>Scan QRIS</b>, lalu ketuk ikon <b>Galeri / Foto</b> untuk upload gambar QR tadi.</div>
-            </div>
-
-            <!-- NOMINAL HIGHLIGHT BOX -->
-            <div class="nominal-highlight-box">
-                <div class="nominal-label">TOTAL PEMBAYARAN (WAJIB TRANSFER TEPAT)</div>
-                <div class="nominal-value-row">
-                    <span id="checkoutNominalText" class="nominal-amount">Rp 0</span>
-                    <button type="button" class="btn-copy-nominal" onclick="copyNominalToClipboard()">📋 Salin</button>
-                </div>
-            </div>
-
-            <!-- TIMER & STATUS -->
-            <div class="payment-timer-row">
-                <span>⏰ Sisa Waktu Pembayaran:</span>
-                <span id="checkoutTimerText">10:00</span>
-            </div>
-
-            <div class="payment-polling-indicator">
-                <span class="polling-dot"></span>
-                <span id="checkoutStatusText">Menunggu pembayaran transfer...</span>
-            </div>
-
-            <div style="display:flex; gap:10px;">
-                <button class="action-btn-secondary" style="flex:1; margin-bottom:0;" onclick="cancelActivePayment()">Batalkan</button>
-                <button class="action-btn-primary" style="flex:2; margin-top:0;" onclick="checkPaymentStatusNow()">✓ Cek Status</button>
-            </div>
-        </div>
-    </div>
-
-    
-    <!-- ==============================================================
-         MODAL PILIH PAKET LANGGANAN PM (HARGA WEB ASLI 3K - 40K)
-         ============================================================== -->
-    <div id="packagePickerModal" class="custom-modal" onclick="closePackagePickerModal(event)">
-        <div class="custom-modal-card" style="max-width:480px;" onclick="event.stopPropagation()">
-            <header class="custom-modal-header">
-                <div class="custom-modal-title-wrap">
-                    <span class="custom-modal-icon">💎</span>
-                    <div>
-                        <h2 class="custom-modal-title">Pilih Paket Langganan PM</h2>
-                        <p class="custom-modal-sub">Tarif resmi Web PM JKT48 • Aktif Instan 30 Hari</p>
-                    </div>
-                </div>
-                <button class="custom-modal-close" onclick="closePackagePickerModal(event)">&times;</button>
-            </header>
-
-            <div style="overflow-y:auto; max-height:calc(85vh - 100px); padding-right:4px;">
-                <!-- ALL IN VIP CARD (BEST SELLER) -->
-                <div class="pkg-card highlight" onclick="openPaymentModal('ALL', 'all_pm')">
-                    <span class="pkg-card-badge">👑 PALING HEMAT & POPULER</span>
-                    <div class="pkg-title">All In VIP (62 Member Lengkap)</div>
-                    <div class="pkg-price">Rp 40.000 <span style="font-size:12px; font-weight:600; color:#64748b;">/ 30 Hari</span></div>
-                    <div class="pkg-desc">Buka seluruh room chat, foto, VN, dan video tanpa batas dari Gen 1 s/d Gen 12 (62 Member).</div>
-                    <button class="action-btn-primary" style="margin-top:10px; padding:9px 16px; font-size:12px;" onclick="event.stopPropagation(); openPaymentModal('ALL', 'all_pm')">
-                        ⚡ Ambil Paket All In (Rp 40k)
-                    </button>
-                </div>
-
-                <div style="font-size:12px; font-weight:800; color:#475569; margin:16px 0 6px 2px;">
-                    🎯 PAKET PILIH MEMBER (SATUAN & HEMAT):
-                </div>
-
-                <!-- TIERED GRID 1-6 MEMBERS -->
-                <div class="pkg-grid">
-                    <div class="pkg-card" onclick="pickSingleOrCustomPackage('pm_1', 1)">
-                        <div class="pkg-title">1 Member</div>
-                        <div class="pkg-price">Rp 3.000</div>
-                        <div class="pkg-desc">Rp 3.000 / member</div>
-                    </div>
-                    <div class="pkg-card" onclick="pickSingleOrCustomPackage('pm_2', 2)">
-                        <div class="pkg-title">2 Member</div>
-                        <div class="pkg-price">Rp 5.000</div>
-                        <div class="pkg-desc">Hemat Rp 1.000</div>
-                    </div>
-                    <div class="pkg-card" onclick="pickSingleOrCustomPackage('pm_3', 3)">
-                        <div class="pkg-title">3 Member</div>
-                        <div class="pkg-price">Rp 8.000</div>
-                        <div class="pkg-desc">Hemat Rp 1.000</div>
-                    </div>
-                    <div class="pkg-card" onclick="pickSingleOrCustomPackage('pm_4', 4)">
-                        <div class="pkg-title">4 Member</div>
-                        <div class="pkg-price">Rp 11.000</div>
-                        <div class="pkg-desc">Hemat Rp 1.000</div>
-                    </div>
-                    <div class="pkg-card" onclick="pickSingleOrCustomPackage('pm_5', 5)">
-                        <div class="pkg-title">5 Member</div>
-                        <div class="pkg-price">Rp 13.000</div>
-                        <div class="pkg-desc">Hemat Rp 2.000</div>
-                    </div>
-                    <div class="pkg-card" onclick="pickSingleOrCustomPackage('pm_6', 6)">
-                        <div class="pkg-title">6 Member</div>
-                        <div class="pkg-price">Rp 15.000</div>
-                        <div class="pkg-desc">Hemat Rp 3.000</div>
-                    </div>
-                </div>
-
-                <!-- SELECT MEMBER PICKER (FOR PACKAGES 1-6) -->
-                <div id="memberPickerSection" style="display:none; background:rgba(255,255,255,0.7); border:1.2px solid rgba(2,132,199,0.3); border-radius:18px; padding:14px; margin-top:10px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                        <span id="memberPickerTitle" style="font-size:12.5px; font-weight:800; color:#0f172a;">Pilih Member:</span>
-                        <span id="memberPickerCounter" style="font-size:11px; font-weight:800; color:#0284c7;">0 Dipilih</span>
-                    </div>
-                    <input type="text" id="memberPickerFilter" placeholder="Cari member..." style="width:100%; padding:8px 12px; border-radius:10px; border:1px solid #cbd5e1; font-size:12px; margin-bottom:10px;" oninput="filterMemberPickerList(this.value)">
-                    <div id="memberPickerList" style="max-height:160px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;">
-                        <!-- Checkboxes populated by JS -->
-                    </div>
-                    <button id="btnProceedSelectedMembers" class="action-btn-primary" style="margin-top:10px; width:100%; padding:10px;" onclick="checkoutSelectedMembers()">
-                        Lanjutkan Pembayaran QRIS
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    
-
-    <!-- GLOBAL AUDIO PLAYER FOR VOICE NOTES -->
-    
-    <!-- ==============================================================
-         STAGE 4: DEDICATED LIVE STREAMING & REPLAY HUB MODAL
-         ============================================================== -->
-    <div id="streamingModal" class="streaming-hub-modal" style="display:none;">
-        <div class="streaming-hub-overlay" onclick="closeStreamingModal()"></div>
-        <div class="streaming-hub-window">
-            <!-- HEADER -->
-            <header class="streaming-hub-header">
-                <div class="stream-title-group">
-                    <div class="stream-badge-pulse">LIVE</div>
-                    <h3 class="stream-main-title">CPM Live Stream & Replay Hub</h3>
-                </div>
-                <nav class="stream-nav-tabs">
-                    <button id="btnStreamTabMirror" class="stream-nav-tab-btn active" onclick="switchStreamingTab('mirror')">
-                        <span>🔴</span> Live Stream <span class="tab-subdetail">(Mirror)</span>
-                    </button>
-                    <button id="btnStreamTabReplay" class="stream-nav-tab-btn" onclick="switchStreamingTab('replay')">
-                        <span>📼</span> Replay Video <span class="tab-subdetail">(1,700+)</span>
-                    </button>
-                    <button id="btnStreamTabTheater" class="stream-nav-tab-btn" onclick="switchStreamingTab('theater')">
-                        <span>🎭</span> Theater Hub
-                    </button>
-                </nav>
-                <button class="streaming-close-btn" onclick="closeStreamingModal()" title="Tutup Streaming">&times;</button>
-            </header>
-
-            <!-- BODY PANES -->
-            <div class="streaming-hub-body">
-                <!-- 1. LIVE MIRROR PANE -->
-                <div id="streamPaneMirror" class="stream-pane active">
-                    <div class="mirror-split-layout">
-                        <!-- VIDEO PLAYER BOX -->
-                        <div class="mirror-player-box">
-                            <div class="video-container-inner" id="mirrorVideoContainer">
-                                <video id="mirrorStreamVideo" controls playsinline></video>
-                                <button id="unmuteLiveBtn" onclick="toggleMuteLive()" style="display:none; position:absolute; bottom:16px; left:16px; z-index:15; background:rgba(11,17,33,0.85); border:1px solid #00ff88; color:#00ff88; font-weight:800; font-size:12px; padding:8px 16px; border-radius:20px; cursor:pointer; align-items:center; gap:6px; backdrop-filter:blur(8px); box-shadow:0 4px 15px rgba(0,0,0,0.6); transition:all 0.2s;">
-                                    <span style="font-size:14px;">🔊</span> <span id="unmuteBtnText">Nyalakan Suara</span>
-                                </button>
-                                <div id="streamLoadingOverlay" class="stream-status-overlay" style="display:none;">
-                                    <div class="stream-spinner"></div>
-                                    <div id="streamLoadingText">Menghubungkan ke siaran live member...</div>
-                                </div>
-                                <div id="streamOfflineOverlay" class="stream-status-overlay">
-                                    <div class="stream-offline-card">
-                                        <div class="offline-avatar-wrap">
-                                            <img id="streamOfflineAvatar" src="logo.png" alt="Member Avatar">
-                                        </div>
-                                        <h4 id="streamOfflineName">Pilih Member On-Air</h4>
-                                        <p id="streamOfflineNote">Member sedang tidak siaran live saat ini. Pilih member yang berstatus ON-AIR pada daftar di bawah.</p>
-                                    </div>
-                                </div>
-                            </div>
-                            <!-- ON-AIR ROOM SELECTOR (ALL 88 MEMBERS ONLINE & OFFLINE) -->
-                            <div class="onair-selector-bar">
-                                <div class="search-room-bar">
-                                    <input type="text" id="searchMemberRoomInput" class="room-search-input" placeholder="🔍 Cari nama oshi kamu di sini..." oninput="renderOnAirRooms()">
-                                    <span id="onAirBadge" class="onair-counter-badge">🔴 0 MEMBER ON-AIR</span>
-                                    <span id="allRoomsCountBadge" class="all-rooms-badge">✨ 88 Kamar Siap</span>
-                                    <button class="refresh-onair-btn" onclick="fetchRealtimeLiveRooms()" title="Perbarui Status Siaran">🔄 Segarkan</button>
-                                </div>
-                                <div id="onAirChipsContainer" class="onair-chips-grid">
-                                    <!-- Rendered dynamically: all 88 members sorted by live at top -->
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- LIVE CHAT BOX -->
-                        <div class="mirror-chat-panel">
-                            <div class="chat-panel-header">
-                                <span class="chat-header-title">💬 Live Room Chat</span>
-                                <span id="chatRoomBadge" class="chat-room-badge">JKT48 Live</span>
-                            </div>
-                            <div id="mirrorChatFeed" class="mirror-chat-feed">
-                                <div class="chat-system-notice">Selamat datang di Live Chat CPM! Kirim pesan dukungan untuk oshi.</div>
-                            </div>
-                            <div class="mirror-chat-input-row">
-                                <input type="text" id="mirrorChatInput" placeholder="Ketik pesan chat..." onkeydown="if(event.key==='Enter') sendLiveChat()">
-                                <button class="btn-send-live-chat" onclick="sendLiveChat()">Kirim</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 2. REPLAY VIDEO PANE -->
-                <div id="streamPaneReplay" class="stream-pane" style="display:none;">
-                    <div class="replay-filter-bar">
-                        <div class="replay-search-box">
-                            <input type="text" id="replaySearchInput" placeholder="🔍 Cari nama member atau judul replay..." oninput="filterReplays()">
-                        </div>
-                        <div class="replay-platform-filters">
-                            <button id="replayFilterAll" class="replay-filter-chip active" onclick="setReplayPlatform('all')">Semua (1,700+)</button>
-                            <button id="replayFilterIdn" class="replay-filter-chip" onclick="setReplayPlatform('IDN')">IDN Live</button>
-                            <button id="replayFilterSr" class="replay-filter-chip" onclick="setReplayPlatform('Showroom')">Showroom</button>
-                        </div>
-                    </div>
-                    <div id="replayCatalogGrid" class="replay-catalog-grid">
-                        <!-- Populated by JS -->
-                    </div>
-                </div>
-
-                <!-- 3. THEATER HUB PANE -->
-                <div id="streamPaneTheater" class="stream-pane" style="display:none;">
-                    <div class="mirror-split-layout">
-                        <div class="mirror-player-box">
-                            <div class="video-container-inner" style="background:#090d16; display:flex; align-items:center; justify-content:center; min-height:320px;">
-                                <div style="text-align:center; padding:30px; color:#94a3b8;">
-                                    <div style="font-size:42px; margin-bottom:12px;">🎭</div>
-                                    <h3 style="color:#f8fafc; margin-bottom:8px;">Teater JKT48 Streaming Hub</h3>
-                                    <p style="font-size:13px; max-width:440px; margin:0 auto 18px; line-height:1.5;">Jadwal show teater, setlist spesial, dan arsip pertunjukan panggung live JKT48.</p>
-                                    <button class="action-btn-primary" style="padding:10px 24px; font-size:13px; border-radius:20px;" onclick="switchStreamingTab('replay')">
-                                        📼 Tonton Replay Show Teater
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="mirror-chat-panel">
-                            <div class="chat-panel-header">
-                                <span class="chat-header-title">🎭 Theater Chat & Diskusi</span>
-                            </div>
-                            <div class="mirror-chat-feed">
-                                <div class="chat-system-notice">Room diskusi penonton teater CPM VIP. Bagikan ulasan setlist favorit kamu!</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- CINEMA REPLAY MODAL PLAYER -->
-    <div id="cinemaPlayerModal" class="cinema-player-modal" style="display:none;" onclick="closeCinemaPlayerModal(event)">
-        <div class="cinema-player-box" onclick="event.stopPropagation()">
-            <div class="cinema-player-header">
-                <div id="cinemaPlayerTitle" class="cinema-player-title">Replay Video</div>
-                <button class="cinema-close-btn" onclick="closeCinemaPlayerModal(event)">&times;</button>
-            </div>
-            <div class="cinema-video-wrapper">
-                <video id="cinemaVideoPlayer" controls playsinline autoplay></video>
-            </div>
-        </div>
-    </div>
-
-    <audio id="globalAudioPlayer" style="display:none;"></audio>
-
-    <!-- MAIN APP SCRIPT -->
-    <script src="https://player.live-video.net/1.24.0/amazon-ivs-player.min.js"></script>
-    <script src="hls.min.js"></script>
-    <script src="app.js?v=50.0"></script>
-    <!-- Splash Screen Swipe-Up Prompt & Click Fallback -->
-    
+  <script defer src="app.js?v=2.0"></script>
 </body>
 </html>

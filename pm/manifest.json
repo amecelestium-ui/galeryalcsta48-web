@@ -1,159 +1,18 @@
 {
-  "name": "Alcsta Privat Message",
-  "short_name": "APM",
-  "description": "Alcsta Privat Message (APM) — JKT48 Private Message VIP Portal",
+  "name": "PM GO! by Alcsta48 GO!",
+  "short_name": "PM GO!",
+  "description": "PM GO! by Alcsta48 GO! — Private Message Feed JKT48 super cepat dan real-time.",
   "id": "/pm/",
   "start_url": "/pm/",
   "scope": "/pm/",
   "display": "standalone",
-  "display_override": [
-    "window-controls-overlay",
-    "tabbed",
-    "standalone",
-    "minimal-ui"
-  ],
-  "tab_strip": {
-    "home_tab": {
-      "scope": "/pm/"
-    },
-    "new_tab_button": {
-      "url": "/pm/"
-    }
-  },
   "orientation": "portrait",
-  "background_color": "#060911",
-  "theme_color": "#060911",
+  "background_color": "#080a0f",
+  "theme_color": "#080a0f",
   "lang": "id",
-  "dir": "ltr",
-  "categories": [
-    "entertainment",
-    "lifestyle",
-    "music",
-    "social"
-  ],
-  "iarc_rating_id": "e84b072d-71b3-4d3e-86ae-31a8ce4e53b7",
-  "prefer_related_applications": false,
-  "related_applications": [
-    {
-      "platform": "play",
-      "url": "https://play.google.com/store/apps/details?id=com.convenant.pm",
-      "id": "com.convenant.pm"
-    }
-  ],
-  "launch_handler": {
-    "client_mode": "focus-existing"
-  },
-  "edge_side_panel": {
-    "preferred_width": 400
-  },
-  "scope_extensions": [
-    {
-      "type": "origin",
-      "origin": "https://alcsta48-core-alcsta.hf.space"
-    }
-  ],
-  "protocol_handlers": [
-    {
-      "protocol": "web+cpm",
-      "url": "/app?action=%s"
-    }
-  ],
-  "share_target": {
-    "action": "/app",
-    "method": "GET",
-    "params": {
-      "title": "title",
-      "text": "text",
-      "url": "url"
-    }
-  },
-  "file_handlers": [
-    {
-      "action": "/app",
-      "name": "Image Files",
-      "accept": {
-        "image/*": [".jpg", ".jpeg", ".png", ".webp"]
-      }
-    }
-  ],
-  "note_taking": {
-    "new_note_url": "/app#new-note"
-  },
-  "widgets": [
-    {
-      "name": "CPM Member Updates",
-      "short_name": "Updates",
-      "description": "Widget pantauan pesan baru member JKT48",
-      "tag": "cpm-widget",
-      "template": "cpm-widget-template",
-      "ms_ac_template": "/widget.json",
-      "data": "/widget-data.json",
-      "type": "application/json",
-      "screenshots": [
-        {
-          "src": "screenshot-wide.png",
-          "sizes": "1280x720",
-          "label": "Widget Preview"
-        }
-      ]
-    }
-  ],
-  "shortcuts": [
-    {
-      "name": "Beranda APM",
-      "short_name": "Beranda",
-      "description": "Buka Beranda Utama Alcsta PM",
-      "url": "/app",
-      "icons": [
-        {
-          "src": "icon-192.png",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ]
-    },
-    {
-      "name": "Pesan Oshi",
-      "short_name": "Pesan",
-      "description": "Buka Pesan Masuk Oshi",
-      "url": "/app#chat",
-      "icons": [
-        {
-          "src": "icon-192.png",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ]
-    }
-  ],
+  "categories": ["entertainment", "social"],
   "icons": [
-    {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
-  ],
-  "screenshots": [
-    {
-      "src": "screenshot-wide.png",
-      "sizes": "1280x720",
-      "type": "image/png",
-      "form_factor": "wide",
-      "label": "Convenant PM Portal"
-    },
-    {
-      "src": "screenshot-narrow.png",
-      "sizes": "720x1280",
-      "type": "image/png",
-      "form_factor": "narrow",
-      "label": "Convenant PM Mobile"
-    }
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ]
 }

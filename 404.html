@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alcsta48 GO!</title>
+  <script>
+    // GitHub Pages SPA route handler for /live-member/<slug>
+    (function () {
+      var p = window.location.pathname || "/";
+      var m = p.match(/^\/(?:live-member|livemember)\/([a-zA-Z0-9_-]+)\/?$/);
+      if (m && m[1]) {
+        window.location.replace("/live-member/?m=" + encodeURIComponent(m[1].toLowerCase()));
+        return;
+      }
+      if (p.indexOf("/pm") === 0) {
+        window.location.replace("/pm/");
+        return;
+      }
+      window.location.replace("/");
+    })();
+  </script>
+</head>
+<body style="background:#05070d;color:#f1f5f9;font-family:sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;">
+  <p>Mengarahkan ke Alcsta48 GO!...</p>
+</body>
+</html>
