@@ -2,7 +2,7 @@
 // CacheFirst for 720p avatar videos & poster (download once -> saved locally on device, 0 KB repeat quota!)
 // NetworkFirst for HTML pages so menu & UI updates always arrive fresh.
 
-const SHELL_CACHE = "galery-alcsta48-shell-v5";
+const SHELL_CACHE = "galery-alcsta48-shell-v7";
 const MEDIA_CACHE = "christy-avatar-media-sw-v1";
 
 self.addEventListener("install", (event) => {

@@ -203,32 +203,41 @@ function initStarfield() {
 }
 
 function playIntroSplashOnce() {
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reduced || sessionStorage.getItem("alcsta_intro_seen") === "1" || window.location.hash === "#chat") {
-    return;
-  }
   const overlay = document.getElementById("introOverlay");
   const vid = document.getElementById("introVideo");
   const skipBtn = document.getElementById("btnSkipIntro");
   if (!overlay || !vid) return;
 
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduced || sessionStorage.getItem("alcsta_intro_seen") === "1" || window.location.hash === "#chat") {
+    overlay.remove();
+    return;
+  }
+
+  let finished = false;
   const finish = () => {
+    if (finished) return;
+    finished = true;
     sessionStorage.setItem("alcsta_intro_seen", "1");
     overlay.classList.add("is-gliding");
     setTimeout(() => {
+      try { vid.pause(); vid.removeAttribute("src"); } catch (_) {}
       overlay.hidden = true;
-      vid.pause();
-      vid.removeAttribute("src");
-    }, 520);
+      overlay.remove();
+    }, 480);
   };
 
+  vid.muted = true;
+  vid.defaultMuted = true;
+  vid.playsInline = true;
   vid.src = isDarkTheme() ? "assets/intro/alcsta-intro-dark.mp4" : "assets/intro/alcsta-intro-light.mp4";
   overlay.hidden = false;
   vid.onended = finish;
   vid.onerror = finish;
   skipBtn?.addEventListener("click", finish, { once: true });
-  setTimeout(finish, 4600);
-  vid.play().catch(finish);
+  setTimeout(finish, 4400);
+  const p = vid.play();
+  if (p && typeof p.catch === "function") p.catch(finish);
 }
 
 function openComingSoon(title) {
