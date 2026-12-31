@@ -78,6 +78,8 @@ const state = {
   oldestMsgId: 0,
   hasMore: false,
   isLoadingMore: false,
+  roomLoadSeq: 0,
+  roomAbort: null,
   stats: { likes: {}, comments: {}, myLikes: new Set(), savedIds: new Set() },
   ws: null,
   wsTimer: null,
@@ -115,13 +117,14 @@ function showAuthError(msg) {
   el.hidden = !msg;
 }
 
-async function apiPost(path, payload = {}) {
+async function apiPost(path, payload = {}, signal = undefined) {
   const headers = { "Content-Type": "application/json" };
   if (state.sessionKey) headers["X-Session-Key"] = state.sessionKey;
   const resp = await fetch(`${API_BASE}${path}`, {
     method: "POST",
     headers,
     body: JSON.stringify({ ...payload, session_cookie: state.sessionKey }),
+    signal,
   });
   const data = await resp.json().catch(() => ({ ok: false, msg: `HTTP ${resp.status}` }));
   return { status: resp.status, data };
@@ -386,27 +389,112 @@ function renderSubPills() {
 }
 
 function isProfilePhotoMsg(msg) {
-  const t = String(msg?.text || "").toLowerCase();
-  return t.includes("foto profil") || t.includes("photo profil") || t.includes("profile photo") || t.includes("foto profile");
+  const raw = String(msg?.text || "").trim();
+  if (!raw) return false;
+  const t = raw.toLowerCase();
+  if (t.includes("foto profil") || t.includes("photo profil") || t.includes("profile photo") || t.includes("foto profile")) {
+    return true;
+  }
+  return raw.length <= 48 && /(^|\s)(foto\s+|photo\s+)?profil(e)?(\s|$)/i.test(raw);
 }
 
-// Viewport-lazy photo loader so rendering 1000+ messages only fetches visible thumbnails!
-const lazyImgObserver = "IntersectionObserver" in window
-  ? new IntersectionObserver((entries, obs) => {
-      for (const e of entries) {
-        if (!e.isIntersecting) continue;
-        const img = e.target;
-        const url = img.dataset.previewUrl;
-        obs.unobserve(img);
-        if (url) loadCachedMediaUrl(url).then((u) => { img.src = u; });
-      }
-    }, { rootMargin: "600px 0px" })
-  : null;
+// Parse real calendar date (YYYY-MM-DD) & HH:MM without browser TZ drift, stripping raw [YYYY-MM-DD HH:MM:SS] if present
+const _BRACKET_TS_RE = /^\[(\d{4}-\d{2}-\d{2})[T\s](\d{2}:\d{2})(?::\d{2})?\]\s*/;
+const _PLAIN_TS_RE = /^(\d{4}-\d{2}-\d{2})[T\s](\d{2}:\d{2})/;
+const _ID_DAY_FMT = new Intl.DateTimeFormat("id-ID", {
+  weekday: "long",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+const _ID_SHORT_FMT = new Intl.DateTimeFormat("id-ID", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
 
-function buildMessageCard(msg, memberName) {
+function getWibTodayAndYesterday() {
+  const now = new Date();
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(now);
+  const yest = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date(now.getTime() - 86400000));
+  return { today, yest };
+}
+
+function parseMsgDateInfo(msg) {
+  let cleanText = String(msg?.text || "");
+  let dayKey = "";
+  let timeHM = "";
+  const mText = cleanText.match(_BRACKET_TS_RE);
+  if (mText) {
+    dayKey = mText[1];
+    timeHM = mText[2];
+    cleanText = cleanText.slice(mText[0].length).trimStart();
+  }
+  const tsRaw = String(msg?.timestamp || "").trim();
+  const mTs = tsRaw.match(_PLAIN_TS_RE);
+  if (!dayKey && mTs) {
+    dayKey = mTs[1];
+    timeHM = mTs[2];
+  }
+  return { dayKey, timeHM, fullTs: dayKey ? `${dayKey} ${timeHM}` : tsRaw, cleanText };
+}
+
+function formatDayLabel(dayKey) {
+  if (!dayKey) return "Tanggal Tidak Diketahui";
+  const parts = dayKey.split("-").map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return dayKey;
+  const utcDate = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+  const { today, yest } = getWibTodayAndYesterday();
+  if (dayKey === today) return `Hari Ini • ${_ID_SHORT_FMT.format(utcDate)}`;
+  if (dayKey === yest) return `Kemarin • ${_ID_SHORT_FMT.format(utcDate)}`;
+  return _ID_DAY_FMT.format(utcDate);
+}
+
+function buildDayDivider(dayKey) {
+  const div = document.createElement("div");
+  div.className = "day-divider";
+  div.dataset.dayKey = dayKey || "unknown";
+  const badge = document.createElement("span");
+  badge.className = "day-divider-pill";
+  badge.textContent = formatDayLabel(dayKey);
+  div.appendChild(badge);
+  return div;
+}
+
+// Viewport-lazy photo loader — recreated cleanly on EVERY room switch so zero images bleed across members!
+let lazyImgObserver = null;
+function resetLazyImgObserver() {
+  if (lazyImgObserver) {
+    try { lazyImgObserver.disconnect(); } catch (_) {}
+  }
+  if (!("IntersectionObserver" in window)) return;
+  lazyImgObserver = new IntersectionObserver((entries, obs) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      const img = e.target;
+      const url = img.dataset.previewUrl;
+      const expectedSeq = img.dataset.roomSeq;
+      obs.unobserve(img);
+      if (url) {
+        loadCachedMediaUrl(url).then((u) => {
+          if (img.isConnected && expectedSeq === String(state.roomLoadSeq)) {
+            img.src = u;
+          }
+        });
+      }
+    }
+  }, { rootMargin: "600px 0px" });
+}
+resetLazyImgObserver();
+
+function buildMessageCard(msg, memberName, roomSeq = state.roomLoadSeq) {
+  const info = parseMsgDateInfo(msg);
   const card = document.createElement("article");
   card.className = "pm-card";
   card.dataset.msgId = String(msg.id);
+  card.dataset.dayKey = info.dayKey || "unknown";
 
   const av = document.createElement("img");
   av.className = "pm-card-avatar";
@@ -428,14 +516,15 @@ function buildMessageCard(msg, memberName) {
   handle.textContent = `@${memberName.toLowerCase()}.jkt48`;
   const time = document.createElement("time");
   time.className = "pm-card-time";
-  time.textContent = msg.timestamp || "";
+  time.textContent = info.timeHM || info.fullTs;
+  time.title = info.fullTs;
   head.append(author, handle, time);
   body.appendChild(head);
 
-  if (msg.text && msg.text.trim()) {
+  if (info.cleanText && info.cleanText.trim()) {
     const p = document.createElement("p");
     p.className = "pm-card-text";
-    p.textContent = msg.text;
+    p.textContent = info.cleanText;
     body.appendChild(p);
   }
 
@@ -464,12 +553,15 @@ function buildMessageCard(msg, memberName) {
       img.className = "pm-media-img";
       img.alt = `Foto ${memberName}`;
       img.loading = "lazy";
+      img.dataset.roomSeq = String(roomSeq);
       const preview = mediaPreviewUrl(msg.id);
       if (lazyImgObserver) {
         img.dataset.previewUrl = preview;
         lazyImgObserver.observe(img);
       } else {
-        loadCachedMediaUrl(preview).then((u) => { img.src = u; });
+        loadCachedMediaUrl(preview).then((u) => {
+          if (img.isConnected && String(roomSeq) === String(state.roomLoadSeq)) img.src = u;
+        });
       }
       img.addEventListener("click", () => openLightbox(msg.id, memberName, "photo"));
       frame.appendChild(img);
@@ -522,34 +614,48 @@ function buildMessageCard(msg, memberName) {
   return card;
 }
 
-function renderFeedStream(append = false, newItems = null) {
+function renderFeedStream(append = false, newItems = null, memberName = state.activeMember, roomSeq = state.roomLoadSeq) {
   const el = $("feedStream");
   if (!el) return;
   const items = (newItems || state.messages).filter((m) => !isProfilePhotoMsg(m));
-  if (!append) el.textContent = "";
+  if (!append) {
+    el.replaceChildren();
+    el.dataset.lastDayKey = "";
+    el.dataset.firstDayKey = "";
+  }
   if (!items.length && !append) {
     const empty = document.createElement("div");
     empty.className = "empty-state";
     const h = document.createElement("h3");
-    h.textContent = `Belum ada pesan di PM ${state.activeMember}`;
+    h.textContent = `Belum ada pesan di PM ${memberName}`;
     const p = document.createElement("p");
     p.textContent = "Pesan baru akan langsung muncul otomatis di sini secara real-time.";
     empty.append(h, p);
     el.appendChild(empty);
     return;
   }
+  let lastDayKey = append ? (el.dataset.lastDayKey || "") : "";
   const frag = document.createDocumentFragment();
   for (const m of items) {
-    frag.appendChild(buildMessageCard(m, state.activeMember));
+    const { dayKey } = parseMsgDateInfo(m);
+    const dk = dayKey || "unknown";
+    if (dk !== lastDayKey) {
+      frag.appendChild(buildDayDivider(dayKey));
+      if (!el.dataset.firstDayKey) el.dataset.firstDayKey = dk;
+      lastDayKey = dk;
+    }
+    frag.appendChild(buildMessageCard(m, memberName, roomSeq));
   }
+  el.dataset.lastDayKey = lastDayKey;
   el.appendChild(frag);
 }
 
-async function fetchBatchStats(ids) {
+async function fetchBatchStats(ids, signal = undefined) {
   if (!ids.length) return;
   for (let i = 0; i < ids.length; i += 200) {
+    if (signal?.aborted) return;
     const chunk = ids.slice(i, i + 200);
-    const { data } = await apiPost("/pm/batch-stats", { message_ids: chunk });
+    const { data } = await apiPost("/pm/batch-stats", { message_ids: chunk }, signal);
     if (!data.ok) continue;
     Object.assign(state.stats.likes, data.likes || {});
     Object.assign(state.stats.comments, data.comments || {});
@@ -559,24 +665,42 @@ async function fetchBatchStats(ids) {
 }
 
 async function selectMember(name, offsetId = 0) {
-  if (offsetId > 0 && state.isLoadingMore) return;
   const clean = name.replace(/^PM\s+/i, "").trim();
   const PAGE_LIMIT = 1000;
+  if (offsetId > 0) {
+    if (state.isLoadingMore || clean.toLowerCase() !== state.activeMember.toLowerCase()) return;
+  }
+
+  let seq = state.roomLoadSeq;
   if (offsetId === 0) {
+    // STRICT ROOM ISOLATION: cancel any in-flight fetch & clear lazy image observer immediately!
+    state.roomLoadSeq += 1;
+    seq = state.roomLoadSeq;
+    if (state.roomAbort) {
+      try { state.roomAbort.abort(); } catch (_) {}
+    }
+    state.roomAbort = new AbortController();
+    resetLazyImgObserver();
+
     state.activeMember = clean;
+    state.messages = [];
+    state.oldestMsgId = 0;
     state.hasMore = false;
     state.isLoadingMore = false;
     localStorage.setItem(ACTIVE_MEMBER_STORAGE, clean);
+    if ($("feedSearchInput")) $("feedSearchInput").value = "";
     if ($("activeMemberAvatar")) $("activeMemberAvatar").src = memberAvatarUrl(clean);
     if ($("activeMemberTitle")) $("activeMemberTitle").textContent = `PM ${clean}`;
     if ($("activeMemberSub")) $("activeMemberSub").textContent = isSubscribed(clean) ? "Langganan Aktif • Realtime" : "Terkunci • Rp 4.000 / 30 hari";
     renderStoryStrip();
+    window.scrollTo({ top: 0, behavior: "instant" });
   }
+  const signal = state.roomAbort?.signal;
 
   const stream = $("feedStream");
   if (!isSubscribed(clean)) {
     if ($("feedLoadMoreWrap")) $("feedLoadMoreWrap").hidden = true;
-    stream.textContent = "";
+    stream.replaceChildren();
     const box = document.createElement("div");
     box.className = "empty-state";
     const h = document.createElement("h3");
@@ -606,7 +730,12 @@ async function selectMember(name, offsetId = 0) {
       folder_name: `PM ${clean}`,
       offset_id: offsetId,
       limit: PAGE_LIMIT,
-    });
+    }, signal);
+
+    // Discard stale responses if user switched to another member!
+    if (seq !== state.roomLoadSeq || state.activeMember.toLowerCase() !== clean.toLowerCase()) return;
+    const respFolder = String(data.folder_name || "").replace(/^PM\s+/i, "").trim();
+    if (respFolder && respFolder.toLowerCase() !== clean.toLowerCase()) return;
 
     if (!data.ok) {
       if (offsetId === 0) {
@@ -616,15 +745,15 @@ async function selectMember(name, offsetId = 0) {
     }
 
     const msgs = (data.messages || []).filter((m) => !isProfilePhotoMsg(m));
-    await fetchBatchStats(msgs.slice(0, 200).map((m) => m.id));
+    await fetchBatchStats(msgs.slice(0, 200).map((m) => m.id), signal);
+    if (seq !== state.roomLoadSeq || state.activeMember.toLowerCase() !== clean.toLowerCase()) return;
     if (msgs.length > 200) {
-      // Load remaining stats asynchronously without blocking initial render
-      fetchBatchStats(msgs.slice(200).map((m) => m.id));
+      fetchBatchStats(msgs.slice(200).map((m) => m.id), signal).catch(() => {});
     }
 
     if (offsetId === 0) {
       state.messages = msgs;
-      renderFeedStream(false);
+      renderFeedStream(false, null, clean, seq);
       if (msgs.length) {
         markRead(`PM ${clean}`, msgs[0].id);
       }
@@ -633,17 +762,21 @@ async function selectMember(name, offsetId = 0) {
       const existingIds = new Set(state.messages.map((x) => x.id));
       const uniqueNew = msgs.filter((m) => !existingIds.has(m.id));
       state.messages = state.messages.concat(uniqueNew);
-      renderFeedStream(true, uniqueNew);
+      renderFeedStream(true, uniqueNew, clean, seq);
       if ($("activeMemberSub")) $("activeMemberSub").textContent = `${state.messages.length} pesan dimuat • Realtime`;
     }
     state.oldestMsgId = msgs.length ? msgs[msgs.length - 1].id : state.oldestMsgId;
     state.hasMore = Boolean(data.has_more ?? (msgs.length >= PAGE_LIMIT));
     if ($("feedLoadMoreWrap")) $("feedLoadMoreWrap").hidden = !state.hasMore;
+  } catch (err) {
+    if (err?.name === "AbortError") return;
   } finally {
-    state.isLoadingMore = false;
-    if ($("btnLoadOlder")) {
-      $("btnLoadOlder").textContent = "Muat 1.000 pesan lebih lama";
-      $("btnLoadOlder").disabled = false;
+    if (seq === state.roomLoadSeq) {
+      state.isLoadingMore = false;
+      if ($("btnLoadOlder")) {
+        $("btnLoadOlder").textContent = "Muat 1.000 pesan lebih lama";
+        $("btnLoadOlder").disabled = false;
+      }
     }
   }
 }
@@ -864,15 +997,27 @@ function connectWebSocket() {
         state.unread = data.unread_statuses;
         renderStoryStrip();
       } else if (data.type === "new_pm") {
+        if (!data.message || isProfilePhotoMsg(data.message)) return;
         const mem = String(data.folder_name || "").replace(/^PM\s+/i, "").trim();
         const up = mem.toUpperCase();
         state.unread[up] = { has_unread: true, latest_id: data.message?.id || 0 };
         renderStoryStrip();
         toast(`Pesan baru dari ${mem}!`);
-        if (mem.toLowerCase() === state.activeMember.toLowerCase() && data.message) {
+        if (mem.toLowerCase() === state.activeMember.toLowerCase() && !state.messages.some((x) => x.id === data.message.id)) {
           state.messages.unshift(data.message);
           const stream = $("feedStream");
-          if (stream) stream.prepend(buildMessageCard(data.message, state.activeMember));
+          if (stream) {
+            const { dayKey } = parseMsgDateInfo(data.message);
+            const dk = dayKey || "unknown";
+            const card = buildMessageCard(data.message, state.activeMember, state.roomLoadSeq);
+            const firstDiv = stream.querySelector(".day-divider");
+            if (firstDiv && firstDiv.dataset.dayKey === dk) {
+              firstDiv.after(card);
+            } else {
+              stream.prepend(buildDayDivider(dayKey), card);
+              stream.dataset.firstDayKey = dk;
+            }
+          }
           markRead(`PM ${mem}`, data.message.id);
         }
       } else if (data.type === "reaction_updated") {
@@ -1122,11 +1267,16 @@ function initEvents() {
     clearTimeout(searchDebounce);
     searchDebounce = setTimeout(async () => {
       const q = $("feedSearchInput").value.trim();
-      if (!q) return selectMember(state.activeMember, 0);
-      const { data } = await apiPost("/pm/search", { folder_name: `PM ${state.activeMember}`, query: q });
+      const seq = state.roomLoadSeq;
+      const mem = state.activeMember;
+      if (!q) return selectMember(mem, 0);
+      const { data } = await apiPost("/pm/search", { folder_name: `PM ${mem}`, query: q });
+      if (seq !== state.roomLoadSeq || state.activeMember !== mem) return;
       if (data.ok) {
-        state.messages = data.results || [];
-        renderFeedStream(false);
+        state.messages = (data.results || []).filter((m) => !isProfilePhotoMsg(m));
+        state.hasMore = false;
+        if ($("feedLoadMoreWrap")) $("feedLoadMoreWrap").hidden = true;
+        renderFeedStream(false, null, mem, seq);
       }
     }, 320);
   });
